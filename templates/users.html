@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}User Management{% endblock %}
+{% block content %}
+<div class="mb-3">
+  <h4 class="mb-0 text-navy"><i class="bi bi-people"></i> User Management (Admin)</h4>
+  <div class="text-muted small">Create pharmacy staff accounts and control role-based access. Passwords are stored securely with Werkzeug hashing.</div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="text-navy mb-3">Create New User</h6>
+        <form method="post" action="{{ url_for('admin.create_user') }}" class="needs-validation" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-2">
+            <label class="form-label small mb-1">Full Name *</label>
+            <input class="form-control form-control-sm" name="full_name" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-1">Username *</label>
+            <input class="form-control form-control-sm" name="username" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-1">Email *</label>
+            <input class="form-control form-control-sm" type="email" name="email" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-1">Password * (min 8 chars)</label>
+            <input class="form-control form-control-sm" type="password" name="password" minlength="8" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small mb-1">Role *</label>
+            <select class="form-select form-select-sm" name="role_id" required>
+              {% for r in roles %}
+              <option value="{{ r.RoleID }}">{{ r.RoleName }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button class="btn btn-teal btn-sm w-100" type="submit">Create Account</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Name</th>
+              <th>Username</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+            <tr>
+              <td class="fw-semibold">{{ u.FullName }}</td>
+              <td class="small">{{ u.Username }}</td>
+              <td class="small text-muted">{{ u.Email }}</td>
+              <td><span class="badge bg-info-subtle text-info-emphasis">{{ u.RoleName }}</span></td>
+              <td><span class="badge {{ 'bg-success' if u.IsActive else 'bg-secondary' }}">{{ 'Active' if u.IsActive else 'Inactive' }}</span></td>
+              <td class="text-end">
+                {% if u.UserID != session.get('user_id') %}
+                <form method="post" action="{{ url_for('admin.toggle_user', user_id=u.UserID) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-outline-{{ 'danger' if u.IsActive else 'success' }} btn-sm" type="submit">
+                    {{ 'Deactivate' if u.IsActive else 'Activate' }}
+                  </button>
+                </form>
+                {% else %}
+                <span class="text-muted small">Current user</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

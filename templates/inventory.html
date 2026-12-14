@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Inventory{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h4 class="mb-0 text-navy"><i class="bi bi-boxes"></i> Batch-Wise Inventory</h4>
+    <div class="text-muted small">Monitor stock levels, expiry status, and recent stock movements across all batches.</div>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('medicine.list_page') }}"><i class="bi bi-capsule"></i> Medicines</a>
+    <a class="btn btn-teal btn-sm" href="{{ url_for('image.scan_page') }}"><i class="bi bi-camera"></i> Scan New Stock</a>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body py-2">
+    <form method="get" class="row g-2 align-items-center">
+      <div class="col-md-5">
+        <input class="form-control form-control-sm" id="inventorySearch" name="q" value="{{ q }}" placeholder="Search by medicine name or batch number...">
+      </div>
+      <div class="col-md-2">
+        <select class="form-select form-select-sm" name="status">
+          <option value="">All Batch Status</option>
+          {% for st in ['Active', 'Expired', 'Quarantined', 'Recalled', 'Depleted'] %}
+          <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select class="form-select form-select-sm" name="expiry">
+          <option value="">All Expiry Status</option>
+          {% for ex in ['Expired', 'Critical', 'Near Expiry', 'Normal'] %}
+          <option value="{{ ex }}" {% if expiry_filter == ex %}selected{% endif %}>{{ ex }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button class="btn btn-teal btn-sm w-100" type="submit"><i class="bi bi-funnel"></i> Filter</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0" id="inventoryTable">
+      <thead class="table-light">
+        <tr>
+          <th>Medicine</th>
+          <th>Batch #</th>
+          <th>Expiry Date</th>
+          <th>Expiry Status</th>
+          <th>Batch Status</th>
+          <th class="text-end">Available / Recv</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in items %}
+        <tr>
+          <td>
+            <a class="fw-semibold text-navy text-decoration-none" href="{{ url_for('medicine.detail_page', medicine_id=b.MedicineID) }}">{{ b.MedicineName }}</a>
+            <div class="small text-muted">{{ b.CategoryName }} {% if b.Strength %}· {{ b.Strength }}{% endif %}</div>
+          </td>
+          <td class="fw-semibold">{{ b.BatchNumber }}</td>
+          <td class="small">{{ b.ExpiryDate }}</td>
+          <td>
+            <span class="badge {% if b.ExpiryStatus == 'Expired' %}bg-danger{% elif b.ExpiryStatus == 'Critical' %}bg-warning text-dark{% elif b.ExpiryStatus == 'Near Expiry' %}bg-info text-dark{% else %}bg-success{% endif %}">
+              {{ b.ExpiryStatus }}
+            </span>
+          </td>
+          <td>
+            <span class="badge {% if b.BatchStatus in ['Recalled', 'Quarantined', 'Expired'] %}bg-danger-subtle text-danger{% else %}bg-secondary-subtle text-dark{% endif %}">
+              {{ b.BatchStatus }}
+            </span>
+          </td>
+          <td class="text-end">
+            <span class="fw-semibold {% if b.AvailableQuantity <= b.ReorderLevel %}text-danger{% endif %}">{{ b.AvailableQuantity }}</span>
+            <span class="text-muted small">/ {{ b.QuantityReceived }}</span>
+          </td>
+          <td class="text-end">
+            <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('inventory.batch_detail', batch_id=b.BatchID) }}">Manage</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted py-4">No inventory batches match your criteria.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Recent Stock Transactions -->
+<div class="card">
+  <div class="card-body">
+    <h6 class="text-navy mb-3"><i class="bi bi-clock-history"></i> Recent Stock Transactions</h6>
+    <div class="table-responsive">
+      <table class="table table-sm table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Date</th>
+            <th>Medicine</th>
+            <th>Batch</th>
+            <th>Type</th>
+            <th class="text-end">Qty</th>
+            <th>Reference</th>
+            <th>User</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in transactions %}
+          <tr>
+            <td class="small text-muted">{{ t.TransactionDate.strftime('%Y-%m-%d %H:%M') if t.TransactionDate else '' }}</td>
+            <td class="small fw-semibold">{{ t.MedicineName }}</td>
+            <td class="small"><a href="{{ url_for('inventory.batch_detail', batch_id=t.BatchID) }}">{{ t.BatchNumber }}</a></td>
+            <td><span class="badge bg-light text-dark border">{{ t.TransactionType }}</span></td>
+            <td class="text-end fw-semibold {{ 'text-success' if t.Quantity > 0 else 'text-danger' }}">{{ '%+d'|format(t.Quantity) }}</td>
+            <td class="small text-muted">{{ t.Reference or '—' }}</td>
+            <td class="small">{{ t.PerformedBy }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="text-center text-muted py-3">No stock transactions recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/inventory.js') }}"></script>
+{% endblock %}

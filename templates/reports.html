@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h4 class="mb-0 text-navy"><i class="bi bi-file-earmark-bar-graph"></i> Inventory &amp; Expiry Reports</h4>
+    <div class="text-muted small">Filter live SQL Server inventory reports and export to CSV or Excel (.xlsx).</div>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-success btn-sm"
+       href="{{ url_for('report.export_report', fmt='csv', type=report_key, date_from=date_from, date_to=date_to, category_id=selected_category or '') }}">
+      <i class="bi bi-filetype-csv"></i> Export CSV
+    </a>
+    <a class="btn btn-teal btn-sm"
+       href="{{ url_for('report.export_report', fmt='xlsx', type=report_key, date_from=date_from, date_to=date_to, category_id=selected_category or '') }}">
+      <i class="bi bi-file-earmark-excel"></i> Export Excel
+    </a>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body py-2">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small mb-1">Report Type</label>
+        <select class="form-select form-select-sm" name="type">
+          {% for key, label in reports.items() %}
+          <option value="{{ key }}" {% if key == report_key %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-1">From Date</label>
+        <input class="form-control form-control-sm" type="date" name="date_from" value="{{ date_from }}">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-1">To Date</label>
+        <input class="form-control form-control-sm" type="date" name="date_to" value="{{ date_to }}">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-1">Category</label>
+        <select class="form-select form-select-sm" name="category_id">
+          <option value="">All</option>
+          {% for c in categories %}
+          <option value="{{ c.CategoryID }}" {% if selected_category == c.CategoryID %}selected{% endif %}>{{ c.CategoryName }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button class="btn btn-teal btn-sm w-100" type="submit">Generate</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h6 class="text-navy mb-0">{{ report_title }}</h6>
+      <span class="badge bg-light text-dark border">{{ rows|length }} row(s)</span>
+    </div>
+    {% if rows %}
+    <div class="table-responsive">
+      <table class="table table-sm table-striped table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>{% for col in columns %}<th>{{ col }}</th>{% endfor %}</tr>
+        </thead>
+        <tbody>
+          {% for r in rows %}
+          <tr>{% for col in columns %}<td class="small">{{ r[col] if r[col] is not none else '—' }}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="text-muted small mb-0 py-3 text-center">No records matched this report filter.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

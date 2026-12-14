@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block title %}Batch {{ batch.BatchNumber }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h4 class="mb-0 text-navy">Batch {{ batch.BatchNumber }} — {{ batch.MedicineName }}</h4>
+    <div class="text-muted small">{{ batch.CategoryName }} · {{ batch.ManufacturerName }} · Supplier: {{ batch.SupplierName or 'N/A' }}</div>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('medicine.detail_page', medicine_id=batch.MedicineID) }}">Medicine Page</a>
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('inventory.index') }}"><i class="bi bi-arrow-left"></i> Inventory</a>
+  </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card h-100"><div class="card-body">
+      <div class="small text-muted">Available Quantity</div>
+      <div class="fs-3 fw-bold text-navy">{{ batch.AvailableQuantity }}</div>
+      <div class="small text-muted">Received: {{ batch.QuantityReceived }} · Reorder: {{ batch.ReorderLevel }}</div>
+    </div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="card h-100"><div class="card-body">
+      <div class="small text-muted">Expiry Date</div>
+      <div class="fs-5 fw-bold">{{ batch.ExpiryDate }}</div>
+      <span class="badge {% if batch.ExpiryStatus == 'Expired' %}bg-danger{% elif batch.ExpiryStatus == 'Critical' %}bg-warning text-dark{% elif batch.ExpiryStatus == 'Near Expiry' %}bg-info text-dark{% else %}bg-success{% endif %}">
+        {{ batch.ExpiryStatus }} ({% if batch.DaysRemaining < 0 %}{{ batch.DaysRemaining|abs }}d past{% else %}{{ batch.DaysRemaining }}d left{% endif %})
+      </span>
+    </div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="card h-100"><div class="card-body">
+      <div class="small text-muted">Batch Status</div>
+      <div class="fs-5 fw-bold">{{ batch.BatchStatus }}</div>
+      {% if batch.IsRecalled %}<span class="badge bg-danger">Active Recall</span>{% endif %}
+    </div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="card h-100"><div class="card-body">
+      <div class="small text-muted">Pricing</div>
+      <div class="small">Purchase: <strong>{{ '%.2f'|format(batch.PurchasePrice or 0) }}</strong></div>
+      <div class="small">Selling: <strong>{{ '%.2f'|format(batch.SellingPrice or 0) }}</strong></div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Stock Operations -->
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <div class="card-body">
+        <h6 class="text-navy mb-3"><i class="bi bi-plus-square"></i> Receive Additional Stock</h6>
+        <form method="post" action="{{ url_for('inventory.receive', batch_id=batch.BatchID) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-2">
+            <div class="col-4">
+              <label class="form-label small mb-1">Quantity *</label>
+              <input class="form-control form-control-sm" type="number" min="1" name="quantity" required>
+            </div>
+            <div class="col-8">
+              <label class="form-label small mb-1">Reference / PO</label>
+              <input class="form-control form-control-sm" name="reference" placeholder="e.g., PO-2026-44">
+            </div>
+            <div class="col-12">
+              <label class="form-label small mb-1">Remarks</label>
+              <input class="form-control form-control-sm" name="remarks" placeholder="Optional note">
+            </div>
+          </div>
+          <button class="btn btn-teal btn-sm mt-3" type="submit">Receive Stock</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-body">
+        <h6 class="text-navy mb-3"><i class="bi bi-sliders"></i> Adjust / Return / Quarantine Stock</h6>
+        <form method="post" action="{{ url_for('inventory.adjust', batch_id=batch.BatchID) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label small mb-1">Action Type</label>
+              <select class="form-select form-select-sm" name="transaction_type" id="adjustType">
+                <option value="Stock Adjustment">Stock Adjustment</option>
+                <option value="Stock Returned">Stock Returned (+)</option>
+                <option value="Stock Quarantined">Stock Quarantined (-)</option>
+              </select>
+            </div>
+            <div class="col-6" id="directionWrap">
+              <label class="form-label small mb-1">Direction</label>
+              <select class="form-select form-select-sm" name="direction">
+                <option value="subtract">Decrease (-)</option>
+                <option value="add">Increase (+)</option>
+              </select>
+            </div>
+            <div class="col-4">
+              <label class="form-label small mb-1">Quantity *</label>
+              <input class="form-control form-control-sm" type="number" min="1" name="quantity" required>
+            </div>
+            <div class="col-8">
+              <label class="form-label small mb-1">Reference</label>
+              <input class="form-control form-control-sm" name="reference" placeholder="e.g., ADJ-01">
+            </div>
+            <div class="col-12">
+              <label class="form-label small mb-1">Reason / Remarks</label>
+              <input class="form-control form-control-sm" name="remarks" required placeholder="Explain adjustment, return, or quarantine">
+            </div>
+          </div>
+          <button class="btn btn-outline-primary btn-sm mt-3" type="submit">Record Stock Update</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+        <h6 class="text-navy mb-3">Edit Batch Metadata</h6>
+        <form method="post" action="{{ url_for('medicine.edit_batch', batch_id=batch.BatchID) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label small mb-1">MFG Date</label>
+              <input class="form-control form-control-sm" name="manufacturing_date" value="{{ batch.ManufacturingDate or '' }}">
+            </div>
+            <div class="col-6">
+              <label class="form-label small mb-1">EXP Date *</label>
+              <input class="form-control form-control-sm" name="expiry_date" required value="{{ batch.ExpiryDate }}">
+            </div>
+            <div class="col-6">
+              <label class="form-label small mb-1">Supplier</label>
+              <select class="form-select form-select-sm" name="supplier_id">
+                <option value="">-- None --</option>
+                {% for s in suppliers %}
+                <option value="{{ s.SupplierID }}" {% if s.SupplierID == batch.SupplierID %}selected{% endif %}>{{ s.SupplierName }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small mb-1">Reorder Level</label>
+              <input class="form-control form-control-sm" type="number" min="0" name="reorder_level" value="{{ batch.ReorderLevel }}">
+            </div>
+            <div class="col-6">
+              <label class="form-label small mb-1">Purchase Price</label>
+              <input class="form-control form-control-sm" type="number" step="0.01" min="0" name="purchase_price" value="{{ batch.PurchasePrice }}">
+            </div>
+            <div class="col-6">
+              <label class="form-label small mb-1">Selling Price</label>
+              <input class="form-control form-control-sm" type="number" step="0.01" min="0" name="selling_price" value="{{ batch.SellingPrice }}">
+            </div>
+          </div>
+          <button class="btn btn-outline-secondary btn-sm mt-3" type="submit">Save Metadata</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Transaction History -->
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="text-navy mb-3">Batch Transaction Ledger</h6>
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th class="text-end">Qty</th>
+                <th>Reference</th>
+                <th>Remarks</th>
+                <th>User</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for t in transactions %}
+              <tr>
+                <td class="small text-muted">{{ t.TransactionDate.strftime('%Y-%m-%d %H:%M') if t.TransactionDate else '' }}</td>
+                <td><span class="badge bg-light text-dark border">{{ t.TransactionType }}</span></td>
+                <td class="text-end fw-semibold {{ 'text-success' if t.Quantity > 0 else 'text-danger' }}">{{ '%+d'|format(t.Quantity) }}</td>
+                <td class="small">{{ t.Reference or '—' }}</td>
+                <td class="small text-muted">{{ t.Remarks or '' }}</td>
+                <td class="small">{{ t.PerformedBy }}</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="6" class="text-center text-muted py-4">No transactions for this batch.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const typeSel = document.getElementById('adjustType');
+  const dirWrap = document.getElementById('directionWrap');
+  if (typeSel && dirWrap) {
+    const toggle = () => dirWrap.classList.toggle('d-none', typeSel.value !== 'Stock Adjustment');
+    typeSel.addEventListener('change', toggle);
+    toggle();
+  }
+});
+</script>
+{% endblock %}

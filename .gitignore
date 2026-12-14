@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.pytest_cache/
+uploads/original/*
+uploads/processed/*
+!uploads/original/.gitkeep
+!uploads/processed/.gitkeep
+evaluation_dataset/_tmp_processed/
+evaluation_dataset/medicine_names/_tmp_proc/
+*.log

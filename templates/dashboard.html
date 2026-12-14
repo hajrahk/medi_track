@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h4 class="mb-0 text-navy">Welcome, {{ current_name }}</h4>
+    <div class="text-muted small">Live pharmacy inventory, expiry alerts, and FEFO monitoring overview.</div>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-teal btn-sm" href="{{ url_for('image.scan_page') }}"><i class="bi bi-camera"></i> Scan Medicine</a>
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('expiry.issuance_page') }}"><i class="bi bi-box-arrow-up-right"></i> Issue Stock (FEFO)</a>
+  </div>
+</div>
+
+{% if stats %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-2">
+    <a class="card h-100 text-decoration-none" href="{{ url_for('medicine.list_page') }}"><div class="card-body">
+      <div class="text-muted small">Total Medicines</div>
+      <div class="fs-3 fw-bold text-navy">{{ stats.total_medicines }}</div>
+    </div></a>
+  </div>
+  <div class="col-sm-6 col-xl-2">
+    <a class="card h-100 text-decoration-none" href="{{ url_for('inventory.index') }}"><div class="card-body">
+      <div class="text-muted small">Total Batches</div>
+      <div class="fs-3 fw-bold text-navy">{{ stats.total_batches }}</div>
+    </div></a>
+  </div>
+  <div class="col-sm-6 col-xl-2">
+    <a class="card h-100 text-decoration-none" href="{{ url_for('inventory.index') }}"><div class="card-body">
+      <div class="text-muted small">Available Stock</div>
+      <div class="fs-3 fw-bold text-success">{{ stats.total_stock }}</div>
+    </div></a>
+  </div>
+  <div class="col-sm-6 col-xl-2">
+    <a class="card h-100 text-decoration-none" href="{{ url_for('expiry.alerts_page', status='Expired') }}"><div class="card-body">
+      <div class="text-muted small">Expired Batches</div>
+      <div class="fs-3 fw-bold text-danger">{{ stats.expired_batches }}</div>
+    </div></a>
+  </div>
+  <div class="col-sm-6 col-xl-2">
+    <a class="card h-100 text-decoration-none" href="{{ url_for('expiry.alerts_page') }}"><div class="card-body">
+      <div class="text-muted small">Near-Expiry</div>
+      <div class="fs-3 fw-bold text-warning">{{ stats.near_expiry_batches }}</div>
+    </div></a>
+  </div>
+  <div class="col-sm-6 col-xl-2">
+    <a class="card h-100 text-decoration-none" href="{{ url_for('report.index', type='low_stock') }}"><div class="card-body">
+      <div class="text-muted small">Low-Stock</div>
+      <div class="fs-3 fw-bold text-info">{{ stats.low_stock_medicines }}</div>
+    </div></a>
+  </div>
+</div>
+{% endif %}
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-body">
+      <h6 class="text-navy mb-3">Stock by Category</h6>
+      <canvas id="categoryChart" height="160"></canvas>
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-body">
+      <h6 class="text-navy mb-3">Batch Expiry Breakdown</h6>
+      <div style="max-height:240px; display:flex; justify-content:center;">
+        <canvas id="expiryChart"></canvas>
+      </div>
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-body">
+      <h6 class="text-navy mb-3">Near-Expiry &amp; Critical Stock</h6>
+      <canvas id="nearExpiryChart" height="160"></canvas>
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-body">
+      <h6 class="text-navy mb-3">Monthly Stock Transactions</h6>
+      <canvas id="monthlyTxChart" height="160"></canvas>
+    </div></div>
+  </div>
+</div>
+
+<!-- Recent Transactions & System Status -->
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card h-100"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="text-navy mb-0">Recent Stock Transactions</h6>
+        <a class="small" href="{{ url_for('inventory.index') }}">View all</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light">
+            <tr><th>Date</th><th>Medicine</th><th>Batch</th><th>Type</th><th class="text-end">Qty</th></tr>
+          </thead>
+          <tbody>
+            {% for t in recent_tx %}
+            <tr>
+              <td class="small text-muted">{{ t.TransactionDate.strftime('%Y-%m-%d %H:%M') if t.TransactionDate else '' }}</td>
+              <td class="small fw-semibold">{{ t.MedicineName }}</td>
+              <td class="small">{{ t.BatchNumber }}</td>
+              <td><span class="badge bg-light text-dark border">{{ t.TransactionType }}</span></td>
+              <td class="text-end fw-semibold {{ 'text-success' if t.Quantity > 0 else 'text-danger' }}">{{ '%+d'|format(t.Quantity) }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-3">No recent transactions.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-body">
+      <h6 class="text-muted">Database</h6>
+      <span class="badge {{ 'bg-success' if db_ok else 'bg-danger' }}">{{ 'Connected' if db_ok else 'Unavailable' }}</span>
+      <div class="small mt-1 text-break">{{ db_msg }}</div>
+    </div></div>
+    <div class="card"><div class="card-body">
+      <h6 class="text-muted">Tesseract OCR</h6>
+      <span class="badge {{ 'bg-success' if ocr_ok else 'bg-warning text-dark' }}">{{ 'Found' if ocr_ok else 'Not found' }}</span>
+      <div class="small mt-1 text-break">{{ ocr_msg }}</div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

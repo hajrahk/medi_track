@@ -1,0 +1,55 @@
+{
+  "note": "Synthetic sample labels for OCR testing",
+  "samples": [
+    {
+      "filename": "sample_panadol_extra.png",
+      "medicine_name": "Panadol Extra",
+      "strength": "500mg/65mg",
+      "dosage_form": "Tablets",
+      "pack_size": "100 Tablets",
+      "batch_number": "PAN-2688",
+      "manufacturing_date": "01/2026",
+      "expiry_date": "01/2028"
+    },
+    {
+      "filename": "sample_augmentin_625.png",
+      "medicine_name": "Augmentin",
+      "strength": "625mg",
+      "dosage_form": "Tablets",
+      "pack_size": "12 Tablets",
+      "batch_number": "AUG-7741",
+      "manufacturing_date": "15 FEB 2026",
+      "expiry_date": "15 FEB 2028"
+    },
+    {
+      "filename": "sample_brufen_400.png",
+      "medicine_name": "Brufen",
+      "strength": "400mg",
+      "dosage_form": "Tablets",
+      "pack_size": "30 Tablets",
+      "batch_number": "BRU-5520",
+      "manufacturing_date": "2026-03",
+      "expiry_date": "2029-03"
+    },
+    {
+      "filename": "sample_risek_20.png",
+      "medicine_name": "Risek",
+      "strength": "20mg",
+      "dosage_form": "Capsules",
+      "pack_size": "14 Capsules",
+      "batch_number": "RSK-8820",
+      "manufacturing_date": "05/2026",
+      "expiry_date": "05/2028"
+    },
+    {
+      "filename": "sample_rigix_10.png",
+      "medicine_name": "Rigix",
+      "strength": "10mg",
+      "dosage_form": "Tablets",
+      "pack_size": "30 Tablets",
+      "batch_number": "RGX-3091",
+      "manufacturing_date": "01/06/2026",
+      "expiry_date": "01/06/2028"
+    }
+  ]
+}

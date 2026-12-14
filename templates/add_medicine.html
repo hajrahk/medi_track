@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Add Medicine{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0 text-navy"><i class="bi bi-plus-circle"></i> Add Medicine to Catalogue</h4>
+  <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('medicine.list_page') }}"><i class="bi bi-arrow-left"></i> Back to Catalogue</a>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <form method="post" class="needs-validation" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label" for="medicine_name">Medicine Name *</label>
+          <input class="form-control" id="medicine_name" name="medicine_name" required value="{{ form_values.get('medicine_name', '') }}" placeholder="e.g., Panadol Extra">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="generic_name">Generic Name</label>
+          <input class="form-control" id="generic_name" name="generic_name" value="{{ form_values.get('generic_name', '') }}" placeholder="e.g., Paracetamol + Caffeine">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="strength">Strength</label>
+          <input class="form-control" id="strength" name="strength" value="{{ form_values.get('strength', '') }}" placeholder="e.g., 500mg">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="dosage_form">Dosage Form</label>
+          <input class="form-control" id="dosage_form" name="dosage_form" value="{{ form_values.get('dosage_form', '') }}" placeholder="e.g., Tablet, Capsule, Syrup">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="pack_size">Pack Size</label>
+          <input class="form-control" id="pack_size" name="pack_size" value="{{ form_values.get('pack_size', '') }}" placeholder="e.g., 100 Tablets">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="category_id">Category *</label>
+          <select class="form-select" id="category_id" name="category_id" required>
+            {% for c in lookups.categories %}
+            <option value="{{ c.CategoryID }}">{{ c.CategoryName }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="manufacturer_id">Manufacturer *</label>
+          <select class="form-select" id="manufacturer_id" name="manufacturer_id" required>
+            {% for mf in lookups.manufacturers %}
+            <option value="{{ mf.ManufacturerID }}">{{ mf.ManufacturerName }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="description">Description</label>
+          <textarea class="form-control" id="description" name="description" rows="2">{{ form_values.get('description', '') }}</textarea>
+        </div>
+      </div>
+      <div class="mt-4">
+        <button class="btn btn-teal" type="submit"><i class="bi bi-check-lg"></i> Save Medicine</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

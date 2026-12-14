@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Expiry Alerts{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h4 class="mb-0 text-navy"><i class="bi bi-exclamation-triangle"></i> Expiry Monitoring &amp; Alerts</h4>
+    <div class="text-muted small">
+      Thresholds: Critical &le; {{ thresholds.critical_days }} days · Near Expiry &le; {{ thresholds.near_days }} days.
+      Expired batches are automatically blocked from normal issuance.
+    </div>
+  </div>
+  <form method="post" action="{{ url_for('expiry.sync_expired') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-outline-secondary btn-sm" type="submit"><i class="bi bi-arrow-repeat"></i> Sync Expired Statuses</button>
+  </form>
+</div>
+
+<!-- Summary Alert Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card border-start border-danger border-4 h-100"><div class="card-body">
+      <div class="small text-muted">Expired Batches (Blocked)</div>
+      <div class="fs-3 fw-bold text-danger">{{ summary.expired_count }}</div>
+      <div class="small text-muted">{{ summary.expired_units }} unit(s) remaining in expired stock</div>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card border-start border-warning border-4 h-100"><div class="card-body">
+      <div class="small text-muted">Critical (&le; {{ thresholds.critical_days }} Days)</div>
+      <div class="fs-3 fw-bold text-warning">{{ summary.critical_count }}</div>
+      <div class="small text-muted">Prioritize immediately via FEFO</div>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card border-start border-info border-4 h-100"><div class="card-body">
+      <div class="small text-muted">Near Expiry (&le; {{ thresholds.near_days }} Days)</div>
+      <div class="fs-3 fw-bold text-info">{{ summary.near_expiry_count }}</div>
+      <div class="small text-muted">{{ summary.near_units }} total unit(s) across critical &amp; near-expiry</div>
+    </div></div>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-3">
+  <div class="card-body py-2">
+    <form method="get" class="row g-2 align-items-center">
+      <div class="col-md-4">
+        <input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Search medicine, batch, or category...">
+      </div>
+      <div class="col-md-3">
+        <select class="form-select form-select-sm" name="status">
+          <option value="">All Alerts (Expired + Critical + Near)</option>
+          <option value="Expired" {% if status_filter == 'Expired' %}selected{% endif %}>Expired Only</option>
+          <option value="Critical" {% if status_filter == 'Critical' %}selected{% endif %}>Critical (&le; {{ thresholds.critical_days }}d)</option>
+          <option value="Near Expiry" {% if status_filter == 'Near Expiry' %}selected{% endif %}>Near Expiry (&le; {{ thresholds.near_days }}d)</option>
+          <option value="Normal" {% if status_filter == 'Normal' %}selected{% endif %}>Normal (&gt; {{ thresholds.near_days }}d)</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select class="form-select form-select-sm" name="sort">
+          <option value="expiry_asc" {% if sort_by == 'expiry_asc' %}selected{% endif %}>Sort: Earliest Expiry First</option>
+          <option value="expiry_desc" {% if sort_by == 'expiry_desc' %}selected{% endif %}>Sort: Latest Expiry First</option>
+          <option value="qty_desc" {% if sort_by == 'qty_desc' %}selected{% endif %}>Sort: Highest Stock First</option>
+          <option value="name_asc" {% if sort_by == 'name_asc' %}selected{% endif %}>Sort: Medicine Name A–Z</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button class="btn btn-teal btn-sm w-100" type="submit">Apply</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Alerts Table -->
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Medicine</th>
+          <th>Batch #</th>
+          <th>Expiry Date</th>
+          <th>Countdown</th>
+          <th>Status</th>
+          <th class="text-end">Available</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in alerts %}
+        <tr class="{% if a.ExpiryStatus == 'Expired' %}table-danger{% elif a.ExpiryStatus == 'Critical' %}table-warning{% endif %}">
+          <td>
+            <div class="fw-semibold text-navy">{{ a.MedicineName }} {% if a.Strength %}<span class="text-muted fw-normal">{{ a.Strength }}</span>{% endif %}</div>
+            <div class="small text-muted">{{ a.CategoryName }}</div>
+          </td>
+          <td class="fw-semibold">{{ a.BatchNumber }}</td>
+          <td class="small">
+            {{ a.ExpiryDate }}
+            {% if a.OriginalExpiryText %}<div class="text-muted">Printed: {{ a.OriginalExpiryText }}</div>{% endif %}
+          </td>
+          <td class="small fw-semibold">
+            {% if a.DaysRemaining < 0 %}
+              <span class="text-danger">{{ a.DaysPastExpiry }} day(s) past expiry</span>
+            {% else %}
+              {{ a.DaysRemaining }} day(s) remaining
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge {% if a.ExpiryStatus == 'Expired' %}bg-danger{% elif a.ExpiryStatus == 'Critical' %}bg-warning text-dark{% elif a.ExpiryStatus == 'Near Expiry' %}bg-info text-dark{% else %}bg-success{% endif %}">
+              {{ a.ExpiryStatus }}
+            </span>
+            {% if a.IsRecalled %}<span class="badge bg-dark">Recalled</span>{% endif %}
+          </td>
+          <td class="text-end fw-semibold">{{ a.AvailableQuantity }}</td>
+          <td class="text-end">
+            <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('inventory.batch_detail', batch_id=a.BatchID) }}">Inspect</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted py-4">No batches match this expiry filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

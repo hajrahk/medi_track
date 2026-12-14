@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}{{ medicine.MedicineName }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h4 class="mb-0 text-navy">{{ medicine.MedicineName }} {% if medicine.Strength %}<span class="text-muted fw-normal">{{ medicine.Strength }}</span>{% endif %}</h4>
+    <div class="text-muted small">{{ medicine.GenericName or 'No generic name' }} · {{ medicine.CategoryName }} · {{ medicine.ManufacturerName }}</div>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('medicine.list_page') }}"><i class="bi bi-arrow-left"></i> Catalogue</a>
+    {% if current_role == 'Admin' %}
+    <form method="post" action="{{ url_for('medicine.toggle_active', medicine_id=medicine.MedicineID) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-outline-{{ 'danger' if medicine.IsActive else 'success' }} btn-sm" type="submit">
+        {{ 'Deactivate' if medicine.IsActive else 'Reactivate' }}
+      </button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Medicine Details Edit -->
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <div class="card-body">
+        <h6 class="text-navy mb-3">Medicine Details</h6>
+        <form method="post" action="{{ url_for('medicine.edit_medicine', medicine_id=medicine.MedicineID) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-2">
+            <label class="form-label small mb-1">Medicine Name *</label>
+            <input class="form-control form-control-sm" name="medicine_name" required value="{{ medicine.MedicineName }}">
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-1">Generic Name</label>
+            <input class="form-control form-control-sm" name="generic_name" value="{{ medicine.GenericName or '' }}">
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-4">
+              <label class="form-label small mb-1">Strength</label>
+              <input class="form-control form-control-sm" name="strength" value="{{ medicine.Strength or '' }}">
+            </div>
+            <div class="col-4">
+              <label class="form-label small mb-1">Form</label>
+              <input class="form-control form-control-sm" name="dosage_form" value="{{ medicine.DosageForm or '' }}">
+            </div>
+            <div class="col-4">
+              <label class="form-label small mb-1">Pack Size</label>
+              <input class="form-control form-control-sm" name="pack_size" value="{{ medicine.PackSize or '' }}">
+            </div>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small mb-1">Category</label>
+              <select class="form-select form-select-sm" name="category_id">
+                {% for c in lookups.categories %}
+                <option value="{{ c.CategoryID }}" {% if c.CategoryID == medicine.CategoryID %}selected{% endif %}>{{ c.CategoryName }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small mb-1">Manufacturer</label>
+              <select class="form-select form-select-sm" name="manufacturer_id">
+                {% for mf in lookups.manufacturers %}
+                <option value="{{ mf.ManufacturerID }}" {% if mf.ManufacturerID == medicine.ManufacturerID %}selected{% endif %}>{{ mf.ManufacturerName }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small mb-1">Description</label>
+            <textarea class="form-control form-control-sm" name="description" rows="2">{{ medicine.Description or '' }}</textarea>
+          </div>
+          <button class="btn btn-teal btn-sm" type="submit">Update Medicine</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Add New Batch -->
+    <div class="card">
+      <div class="card-body">
+        <h6 class="text-navy mb-3"><i class="bi bi-box-seam"></i> Add New Batch</h6>
+        <form method="post" action="{{ url_for('medicine.add_batch', medicine_id=medicine.MedicineID) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-2">
+            <div class="col-md-6">
+              <label class="form-label small mb-1">Batch Number *</label>
+              <input class="form-control form-control-sm" name="batch_number" required placeholder="e.g., PAN-2610">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small mb-1">Supplier</label>
+              <select class="form-select form-select-sm" name="supplier_id">
+                <option value="">-- Optional --</option>
+                {% for s in lookups.suppliers %}
+                <option value="{{ s.SupplierID }}">{{ s.SupplierName }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small mb-1">MFG Date</label>
+              <input class="form-control form-control-sm" name="manufacturing_date" placeholder="YYYY-MM-DD or MM/YYYY">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small mb-1">EXP Date *</label>
+              <input class="form-control form-control-sm" name="expiry_date" required placeholder="YYYY-MM-DD or MM/YYYY">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small mb-1">Qty *</label>
+              <input class="form-control form-control-sm" type="number" min="0" name="quantity_received" value="50" required>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small mb-1">Reorder</label>
+              <input class="form-control form-control-sm" type="number" min="0" name="reorder_level" value="20">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small mb-1">Buy Price</label>
+              <input class="form-control form-control-sm" type="number" step="0.01" min="0" name="purchase_price" value="0.00">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small mb-1">Sell Price</label>
+              <input class="form-control form-control-sm" type="number" step="0.01" min="0" name="selling_price" value="0.00">
+            </div>
+          </div>
+          <button class="btn btn-teal btn-sm mt-3" type="submit">Add Batch</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Batches Table -->
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="text-navy mb-3">Batches ({{ batches|length }})</h6>
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Batch #</th>
+                <th>Expiry Date</th>
+                <th>Expiry Status</th>
+                <th>Batch Status</th>
+                <th class="text-end">Available</th>
+                <th class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for b in batches %}
+              <tr>
+                <td class="fw-semibold">{{ b.BatchNumber }}</td>
+                <td class="small">{{ b.ExpiryDate }} {% if b.OriginalExpiryText %}<div class="text-muted">({{ b.OriginalExpiryText }})</div>{% endif %}</td>
+                <td>
+                  <span class="badge {% if b.ExpiryStatus == 'Expired' %}bg-danger{% elif b.ExpiryStatus == 'Critical' %}bg-warning text-dark{% elif b.ExpiryStatus == 'Near Expiry' %}bg-info text-dark{% else %}bg-success{% endif %}">
+                    {{ b.ExpiryStatus }}
+                  </span>
+                  <div class="small text-muted">
+                    {% if b.DaysRemaining < 0 %}{{ b.DaysRemaining|abs }}d past{% else %}{{ b.DaysRemaining }}d left{% endif %}
+                  </div>
+                </td>
+                <td><span class="badge bg-secondary-subtle text-dark">{{ b.BatchStatus }}</span></td>
+                <td class="text-end fw-semibold">{{ b.AvailableQuantity }}</td>
+                <td class="text-end">
+                  <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('inventory.batch_detail', batch_id=b.BatchID) }}">Manage</a>
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="6" class="text-center text-muted py-4">No batches recorded yet for this medicine.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}OCR Debug — Scan #{{ preview.image_id }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h4 class="mb-0 text-navy"><i class="bi bi-bug"></i> OCR Debugging &amp; Evaluation Mode — Scan #{{ preview.image_id }}</h4>
+    <div class="text-muted small">Inspect independent Medicine-Name recognition (prominent deskewed regions + candidate decisions) and LOT/EXP ROI results.</div>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('image.scan_page', image_id=preview.image_id) }}">Back to Scan</a>
+    <a class="btn btn-teal btn-sm" href="{{ url_for('image.verify_scan_page', image_id=preview.image_id) }}"><i class="bi bi-check2-square"></i> Verify &amp; Save</a>
+  </div>
+</div>
+
+<!-- 1–4. Full-Image Stages & Prominent Product-Name Region Detection -->
+<div class="card mb-4">
+  <div class="card-body">
+    <h6 class="text-navy mb-3">1–4. Full-Image Stages &amp; Prominent Product-Name Region Detection</h6>
+    <div class="row g-3">
+      <div class="col-md-3">
+        <div class="border rounded p-2 h-100">
+          <div class="small fw-semibold text-navy mb-1">1. Original Image</div>
+          <img src="{{ url_for('image.serve_upload', folder='original', filename=preview.original_filename) }}" class="img-fluid rounded" alt="Original">
+        </div>
+      </div>
+      {% if preview.gray_filename %}
+      <div class="col-md-3">
+        <div class="border rounded p-2 h-100">
+          <div class="small fw-semibold text-navy mb-1">2. Full-Image Grayscale</div>
+          <img src="{{ url_for('image.serve_upload', folder='processed', filename=preview.gray_filename) }}" class="img-fluid rounded" alt="Grayscale">
+        </div>
+      </div>
+      {% endif %}
+      {% if preview.sharpened_filename or preview.enhanced_filename %}
+      <div class="col-md-3">
+        <div class="border rounded p-2 h-100">
+          <div class="small fw-semibold text-navy mb-1">3. Enhanced Full Image</div>
+          <img src="{{ url_for('image.serve_upload', folder='processed', filename=preview.sharpened_filename or preview.enhanced_filename) }}" class="img-fluid rounded" alt="Enhanced">
+        </div>
+      </div>
+      {% endif %}
+      {% if preview.prominent_overlay_filename %}
+      <div class="col-md-3">
+        <div class="border rounded p-2 h-100">
+          <div class="small fw-semibold text-navy mb-1">4. Detected Prominent Regions</div>
+          <img src="{{ url_for('image.serve_upload', folder='processed', filename=preview.prominent_overlay_filename) }}" class="img-fluid rounded" alt="Prominent Regions">
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- 5–7. Candidate Medicine-Name Crops, All Candidate Decisions & Selected Result -->
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h6 class="text-navy mb-0">5–7. Medicine-Name Pipeline: Candidate Crops, Decisions &amp; Selected Result</h6>
+      {% if med_debug.medicine_name %}
+        <span class="badge bg-success-subtle text-success">
+          Selected: {{ med_debug.full_product_name or med_debug.medicine_name }} ({{ med_debug.confidence or 'N/A' }}%)
+        </span>
+      {% else %}
+        <span class="badge bg-warning-subtle text-warning-emphasis">No medicine name selected</span>
+      {% endif %}
+    </div>
+
+    {% if med_debug.selection_reason %}
+      <div class="alert alert-light border small py-2 mb-3"><strong>Selection Decision:</strong> {{ med_debug.selection_reason }}</div>
+    {% endif %}
+
+    {% if med_debug.candidate_crops %}
+    <div class="row g-3 mb-3">
+      {% for crop in med_debug.candidate_crops %}
+      <div class="col-md-3">
+        <div class="border rounded p-2 h-100 bg-light">
+          <div class="small fw-semibold text-navy mb-1">{{ crop.label }}</div>
+          <img src="{{ url_for('image.serve_upload', folder='processed', filename=crop.filename) }}" class="img-fluid rounded border" alt="{{ crop.label }}">
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if med_debug.candidates %}
+    <div class="table-responsive">
+      <table class="table table-sm table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Source</th>
+            <th>Variant</th>
+            <th>PSM</th>
+            <th>Candidate</th>
+            <th class="text-center">Score</th>
+            <th class="text-center">Conf</th>
+            <th>Selection / Rejection Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in med_debug.candidates %}
+          <tr class="{% if c.selected %}table-success{% endif %}">
+            <td class="small">{{ c.source }}</td>
+            <td class="small fw-semibold">{{ c.variant }}</td>
+            <td class="small">{{ c.psm }}</td>
+            <td class="small fw-semibold">{{ c.candidate_name or '—' }} {% if c.variant_text %}<span class="text-muted">({{ c.variant_text }})</span>{% endif %}</td>
+            <td class="text-center small">{{ c.score }}</td>
+            <td class="text-center small">{{ c.confidence if c.confidence is not none else '—' }}%</td>
+            <td class="small">{{ c.reason }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="text-muted small mb-0">Run OCR on this scan to populate Medicine-Name candidate telemetry.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- 8. Existing LOT/EXP ROI Detection & Multi-Variant Results -->
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h6 class="text-navy mb-0">8. Independent LOT / EXP ROI Pipeline &amp; Variant Results</h6>
+      {% if debug_data.best_variant %}
+      <span class="badge bg-info-subtle text-info-emphasis">Best LOT/EXP Pass: {{ debug_data.best_region }} / {{ debug_data.best_variant }} (PSM {{ debug_data.best_psm }})</span>
+      {% endif %}
+    </div>
+
+    <div class="row g-3 mb-3">
+      {% if preview.threshold_filename %}
+      <div class="col-md-3">
+        <div class="border rounded p-2 h-100">
+          <div class="small fw-semibold text-navy mb-1">Threshold</div>
+          <img src="{{ url_for('image.serve_upload', folder='processed', filename=preview.threshold_filename) }}" class="img-fluid rounded" alt="Threshold">
+        </div>
+      </div>
+      {% endif %}
+      {% if preview.inverted_filename %}
+      <div class="col-md-3">
+        <div class="border rounded p-2 h-100">
+          <div class="small fw-semibold text-navy mb-1">Inverted</div>
+          <img src="{{ url_for('image.serve_upload', folder='processed', filename=preview.inverted_filename) }}" class="img-fluid rounded" alt="Inverted">
+        </div>
+      </div>
+      {% endif %}
+      {% if preview.segmented_filename %}
+      <div class="col-md-3">
+        <div class="border rounded p-2 h-100">
+          <div class="small fw-semibold text-navy mb-1">LOT/EXP Regions</div>
+          <img src="{{ url_for('image.serve_upload', folder='processed', filename=preview.segmented_filename) }}" class="img-fluid rounded" alt="Segmented">
+        </div>
+      </div>
+      {% endif %}
+      {% if preview.roi_lot_exp_filename %}
+      <div class="col-md-3">
+        <div class="border rounded p-2 h-100 bg-light">
+          <div class="small fw-semibold text-navy mb-1">Winning LOT/EXP Crop</div>
+          <img src="{{ url_for('image.serve_upload', folder='processed', filename=preview.roi_lot_exp_filename) }}" class="img-fluid rounded border" alt="LOT/EXP Crop">
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if debug_data.variant_runs %}
+    <div class="table-responsive">
+      <table class="table table-sm table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Region</th>
+            <th>Variant</th>
+            <th>PSM</th>
+            <th class="text-center">Relevance</th>
+            <th class="text-center">Avg Conf</th>
+            <th>Batch</th>
+            <th>EXP</th>
+            <th>Raw Text</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in debug_data.variant_runs %}
+          <tr class="{% if loop.first %}table-success{% endif %}">
+            <td class="small">{{ r.region }}</td>
+            <td class="small fw-semibold">{{ r.variant }}</td>
+            <td class="small">{{ r.psm }}</td>
+            <td class="text-center fw-semibold">{{ r.relevance_score }}</td>
+            <td class="text-center small">{{ r.average_confidence if r.average_confidence is not none else '—' }}%</td>
+            <td class="small">{{ r.extracted_batch or '—' }}</td>
+            <td class="small">{{ r.extracted_exp or '—' }}</td>
+            <td class="small"><code class="text-dark">{{ r.raw_text[:90] }}</code></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

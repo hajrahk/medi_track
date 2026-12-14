@@ -1,0 +1,403 @@
+{% extends "base.html" %}
+{% block title %}Verify OCR Scan #{{ preview.image_id }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h4 class="mb-0 text-navy"><i class="bi bi-check2-square"></i> Verify OCR Extraction — Scan #{{ preview.image_id }}</h4>
+    <div class="text-muted small">Compare original, medicine-name crop, and LOT/EXP crop side-by-side. Correct any uncertain fields before saving.</div>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('image.ocr_debug_page', image_id=preview.image_id) }}">
+      <i class="bi bi-bug"></i> OCR Debug View
+    </a>
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('image.scan_page', image_id=preview.image_id) }}">
+      <i class="bi bi-arrow-left"></i> Back to Scan
+    </a>
+  </div>
+</div>
+
+{% if not ocr_ready %}
+<div class="alert alert-warning small">
+  <i class="bi bi-exclamation-triangle-fill"></i>
+  <strong>Automatic OCR auto-fill is currently inactive because Tesseract OCR is not installed on this Windows PC.</strong>
+</div>
+{% endif %}
+
+{% if already_verified %}
+<div class="alert alert-success small">
+  <i class="bi bi-check-circle-fill"></i>
+  This scan has already been verified and linked to Batch #{{ image_row.BatchID }}.
+</div>
+{% endif %}
+
+{% set p = ocr_result.parsed if ocr_result else {} %}
+{% set fc = p.get('field_confidences', {}) if p else {} %}
+{% set suggestions = p.get('catalogue_suggestions', []) if p else [] %}
+
+<div class="row g-4">
+  <!-- Left Column: Original Image (+ Interactive Manual Crop for Name or LOT/EXP), Separate Crops, Processed Image -->
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="text-navy mb-0">Original Packaging Image</h6>
+          <span class="small text-muted">Drag box to crop Name or LOT/EXP</span>
+        </div>
+        <div class="position-relative border rounded overflow-hidden mb-2" id="cropContainer" style="cursor:crosshair;">
+          <img id="cropSourceImg"
+               src="{{ url_for('image.serve_upload', folder='original', filename=preview.original_filename) }}"
+               class="img-fluid w-100 d-block" alt="Original packaging" draggable="false">
+          <div id="cropRect" class="position-absolute border border-2 border-warning d-none"
+               style="background:rgba(255,193,7,0.2); pointer-events:none;"></div>
+        </div>
+        <form method="post" action="{{ url_for('image.run_ocr_route', image_id=preview.image_id) }}" id="manualCropForm" class="d-flex flex-wrap gap-2 mb-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="redirect_to" value="verify">
+          <input type="hidden" name="crop_target" id="crop_target" value="lot_exp">
+          <input type="hidden" name="crop_x" id="crop_x">
+          <input type="hidden" name="crop_y" id="crop_y">
+          <input type="hidden" name="crop_w" id="crop_w">
+          <input type="hidden" name="crop_h" id="crop_h">
+          <button class="btn btn-outline-primary btn-sm" type="submit" id="runMedCropBtn" disabled
+                  onclick="document.getElementById('crop_target').value='medicine_name';">
+            <i class="bi bi-crop"></i> OCR Medicine Name Crop
+          </button>
+          <button class="btn btn-outline-primary btn-sm" type="submit" id="runLotCropBtn" disabled
+                  onclick="document.getElementById('crop_target').value='lot_exp';">
+            <i class="bi bi-crop"></i> OCR LOT/EXP Crop
+          </button>
+          <button class="btn btn-outline-secondary btn-sm" type="submit"
+                  onclick="document.getElementById('crop_x').value='';">
+            <i class="bi bi-arrow-repeat"></i> Auto Re-run Both
+          </button>
+        </form>
+
+        <div class="row g-2 mb-3">
+          {% if preview.roi_med_name_filename %}
+          <div class="col-6">
+            <div class="border rounded p-2 h-100 bg-light">
+              <div class="small fw-semibold text-navy mb-1">Medicine-Name Crop</div>
+              <img src="{{ url_for('image.serve_upload', folder='processed', filename=preview.roi_med_name_filename) }}"
+                   class="img-fluid rounded border" alt="Medicine name region">
+            </div>
+          </div>
+          {% endif %}
+          {% if preview.roi_lot_exp_filename %}
+          <div class="col-6">
+            <div class="border rounded p-2 h-100 bg-light">
+              <div class="small fw-semibold text-navy mb-1">LOT / EXP Crop</div>
+              <img src="{{ url_for('image.serve_upload', folder='processed', filename=preview.roi_lot_exp_filename) }}"
+                   class="img-fluid rounded border" alt="Cropped LOT/EXP region">
+            </div>
+          </div>
+          {% endif %}
+        </div>
+
+        {% if preview.processed_filename %}
+        <h6 class="text-navy mb-2">Processed Image</h6>
+        <img src="{{ url_for('image.serve_upload', folder='processed', filename=preview.processed_filename) }}"
+             class="img-fluid rounded border" alt="Processed packaging">
+        {% endif %}
+      </div>
+    </div>
+
+    {% if ocr_result %}
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
+          <h6 class="text-navy mb-0">Raw OCR Output</h6>
+          <div class="d-flex gap-1">
+            {% if ocr_result.average_confidence is not none %}
+              <span class="badge bg-info-subtle text-info-emphasis">Overall: {{ ocr_result.average_confidence }}%</span>
+            {% endif %}
+            <span class="badge bg-warning-subtle text-warning-emphasis">{{ ocr_result.verification_status or 'Pending' }}</span>
+          </div>
+        </div>
+        <pre class="bg-light p-2 rounded border small mb-2" style="max-height:160px; overflow:auto;">{{ ocr_result.raw_text or '(No OCR text)' }}</pre>
+        <div class="form-text">
+          OCR confidence does not guarantee accuracy or prove medicine authenticity. Always verify against the physical packaging.
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Right Column: Separate Medicine Information & Batch Information Verification Form -->
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-body">
+        {% if p and p.warnings %}
+        <div class="alert alert-warning small py-2">
+          <strong>Verification Required — Please Check Carefully:</strong>
+          <ul class="mb-0 ps-3">
+            {% for w in p.warnings %}<li>{{ w }}</li>{% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+
+        <!-- Advisory Fuzzy Catalogue Suggestions (Never Auto-Replaced Without Confirmation) -->
+        {% if suggestions and not matched_medicine_id %}
+        <div class="alert alert-info small py-2">
+          <div class="fw-semibold mb-1"><i class="bi bi-search"></i> Suggested Existing Catalogue Matches (Confirm Manually):</div>
+          <div class="small text-muted mb-2">OCR Candidate: <strong>{{ p.get('medicine_name') }}</strong></div>
+          <div class="d-flex flex-wrap gap-2">
+            {% for s in suggestions %}
+            <button type="button" class="btn btn-outline-primary btn-sm"
+                    onclick="document.getElementById('existing_medicine_id').value='{{ s.medicine_id }}'; document.getElementById('existing_medicine_id').dispatchEvent(new Event('change'));">
+              Use "{{ s.medicine_name }}" ({{ s.match_score }}% match)
+            </button>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('image.approve_verification', image_id=preview.image_id) }}" class="needs-validation" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <h6 class="text-navy mb-2">1. Medicine Information</h6>
+          <div class="mb-3">
+            <label class="form-label" for="existing_medicine_id">Link to Existing Medicine (Optional — confirms catalogue match)</label>
+            <select class="form-select" id="existing_medicine_id" name="existing_medicine_id">
+              <option value="">-- Create / Use Extracted Medicine Name Below --</option>
+              {% for m in lookups.medicines %}
+              <option value="{{ m.MedicineID }}" {% if matched_medicine_id == m.MedicineID %}selected{% endif %}>
+                {{ m.MedicineName }} {% if m.Strength %}({{ m.Strength }}){% endif %} {% if m.DosageForm %}- {{ m.DosageForm }}{% endif %}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div id="newMedicineFields" class="border rounded p-3 mb-3 bg-light">
+            <div class="row g-2">
+              <div class="col-md-6">
+                <label class="form-label small mb-1" for="medicine_name">
+                  Medicine Name
+                  {% if not p.get('medicine_name') %}<span class="badge bg-danger-subtle text-danger">Missing</span>
+                  {% elif fc.get('medicine_name') is not none %}<span class="badge bg-info-subtle text-info-emphasis">{{ fc.medicine_name }}%</span>{% endif %}
+                </label>
+                <input class="form-control form-control-sm {% if 'medicine_name' in (p.get('uncertain_fields') or []) %}border-warning{% endif %}"
+                       id="medicine_name" name="medicine_name"
+                       value="{{ form_values.get('medicine_name', p.get('medicine_name') or '') }}" placeholder="e.g., Excedrin Extra Strength">
+                {% if p.get('core_medicine_name') and p.get('product_variant') %}
+                  <div class="form-text">Detected Product: <strong>{{ p.core_medicine_name }}</strong> · Variant: <strong>{{ p.product_variant }}</strong></div>
+                {% endif %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small mb-1" for="generic_name">Generic Name</label>
+                <input class="form-control form-control-sm" id="generic_name" name="generic_name"
+                       value="{{ form_values.get('generic_name', '') }}" placeholder="e.g., Acetaminophen + Aspirin">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small mb-1" for="strength">Strength</label>
+                <input class="form-control form-control-sm" id="strength" name="strength"
+                       value="{{ form_values.get('strength', p.get('strength') or '') }}" placeholder="e.g., 500mg">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small mb-1" for="dosage_form">Dosage Form</label>
+                <input class="form-control form-control-sm" id="dosage_form" name="dosage_form"
+                       value="{{ form_values.get('dosage_form', p.get('dosage_form') or '') }}" placeholder="e.g., Caplet">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small mb-1" for="pack_size">Pack Size</label>
+                <input class="form-control form-control-sm" id="pack_size" name="pack_size"
+                       value="{{ form_values.get('pack_size', p.get('pack_size') or '') }}" placeholder="e.g., 100 Caplets">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small mb-1" for="category_id">Category</label>
+                <select class="form-select form-select-sm" id="category_id" name="category_id">
+                  {% for c in lookups.categories %}
+                  <option value="{{ c.CategoryID }}">{{ c.CategoryName }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small mb-1" for="manufacturer_id">Manufacturer</label>
+                <select class="form-select form-select-sm" id="manufacturer_id" name="manufacturer_id">
+                  {% for mf in lookups.manufacturers %}
+                  <option value="{{ mf.ManufacturerID }}">{{ mf.ManufacturerName }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <h6 class="text-navy mb-2">2. Batch &amp; Expiry Information</h6>
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <label class="form-label" for="batch_number">
+                Batch / LOT *
+                {% if not p.get('batch_number') %}<span class="badge bg-danger-subtle text-danger">Missing</span>
+                {% elif fc.get('batch_number') is not none %}<span class="badge bg-info-subtle text-info-emphasis">{{ fc.batch_number }}%</span>{% endif %}
+              </label>
+              <input class="form-control {% if 'batch_number' in (p.get('uncertain_fields') or []) %}border-warning{% endif %}"
+                     id="batch_number" name="batch_number" required
+                     value="{{ form_values.get('batch_number', p.get('batch_number') or '') }}" placeholder="e.g., HL4V">
+              {% if 'batch_number' in (p.get('uncertain_fields') or []) %}
+                <div class="form-text text-warning-emphasis">Uncertain characters — verify against photo.</div>
+              {% endif %}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="manufacturing_date">
+                Manufacturing Date
+                {% if fc.get('manufacturing_date') is not none %}<span class="badge bg-info-subtle text-info-emphasis">{{ fc.manufacturing_date }}%</span>{% endif %}
+              </label>
+              <input class="form-control" id="manufacturing_date" name="manufacturing_date"
+                     value="{{ form_values.get('manufacturing_date', p.get('manufacturing_date_iso') or '') }}"
+                     placeholder="YYYY-MM-DD or MM/YYYY">
+              {% if p.get('manufacturing_date_raw') %}
+                <div class="form-text">Printed: "{{ p.manufacturing_date_raw }}"</div>
+              {% endif %}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="expiry_date">
+                Expiry Date *
+                {% if not p.get('expiry_date_iso') %}<span class="badge bg-danger-subtle text-danger">Missing</span>
+                {% elif fc.get('expiry_date') is not none %}<span class="badge bg-info-subtle text-info-emphasis">{{ fc.expiry_date }}%</span>{% endif %}
+              </label>
+              <input class="form-control {% if 'expiry_date' in (p.get('uncertain_fields') or []) %}border-warning{% endif %}"
+                     id="expiry_date" name="expiry_date" required
+                     value="{{ form_values.get('expiry_date', p.get('expiry_date_iso') or '') }}"
+                     placeholder="YYYY-MM-DD or MAY24">
+              {% if p.get('expiry_date_raw') %}
+                <div class="form-text">Printed: "{{ p.expiry_date_raw }}"</div>
+              {% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="original_expiry_text">Original Printed Expiry Text</label>
+              <input class="form-control" id="original_expiry_text" name="original_expiry_text"
+                     value="{{ form_values.get('original_expiry_text', p.get('expiry_date_raw') or '') }}"
+                     placeholder="e.g., MAY24 or 01/2028">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="supplier_id">Supplier</label>
+              <select class="form-select" id="supplier_id" name="supplier_id">
+                <option value="">-- Optional --</option>
+                {% for s in lookups.suppliers %}
+                <option value="{{ s.SupplierID }}">{{ s.SupplierName }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <h6 class="text-navy mb-2">3. Initial Stock &amp; Pricing</h6>
+          <div class="row g-3 mb-4">
+            <div class="col-md-3">
+              <label class="form-label" for="quantity_received">Quantity *</label>
+              <input class="form-control" type="number" min="1" id="quantity_received" name="quantity_received" required
+                     value="{{ form_values.get('quantity_received', '50') }}">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="reorder_level">Reorder Level</label>
+              <input class="form-control" type="number" min="0" id="reorder_level" name="reorder_level"
+                     value="{{ form_values.get('reorder_level', '20') }}">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="purchase_price">Purchase Price</label>
+              <input class="form-control" type="number" step="0.01" min="0" id="purchase_price" name="purchase_price"
+                     value="{{ form_values.get('purchase_price', '0.00') }}">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="selling_price">Selling Price</label>
+              <input class="form-control" type="number" step="0.01" min="0" id="selling_price" name="selling_price"
+                     value="{{ form_values.get('selling_price', '0.00') }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="reference">Reference / PO #</label>
+              <input class="form-control" id="reference" name="reference"
+                     value="{{ form_values.get('reference', 'SCAN-' ~ preview.image_id) }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="remarks">Remarks</label>
+              <input class="form-control" id="remarks" name="remarks"
+                     value="{{ form_values.get('remarks', '') }}" placeholder="Optional verification notes">
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center">
+            <button class="btn btn-teal" type="submit" {% if already_verified %}disabled{% endif %}>
+              <i class="bi bi-check-lg"></i> Approve &amp; Save to Inventory
+            </button>
+          </div>
+        </form>
+
+        {% if not already_verified %}
+        <hr class="my-3">
+        <form method="post" action="{{ url_for('image.reject_verification', image_id=preview.image_id) }}" class="d-flex gap-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input class="form-control form-control-sm" name="reason" placeholder="Optional reason for rejecting scan...">
+          <button class="btn btn-outline-danger btn-sm text-nowrap" type="submit">
+            <i class="bi bi-x-circle"></i> Reject &amp; Rescan
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const sel = document.getElementById('existing_medicine_id');
+  const box = document.getElementById('newMedicineFields');
+  if (sel && box) {
+    const sync = () => { box.classList.toggle('d-none', Boolean(sel.value)); };
+    sel.addEventListener('change', sync);
+    sync();
+  }
+
+  const container = document.getElementById('cropContainer');
+  const img = document.getElementById('cropSourceImg');
+  const rectEl = document.getElementById('cropRect');
+  const medBtn = document.getElementById('runMedCropBtn');
+  const lotBtn = document.getElementById('runLotCropBtn');
+  if (!container || !img || !rectEl) return;
+
+  let dragging = false, startX = 0, startY = 0;
+
+  container.addEventListener('mousedown', e => {
+    const bounds = img.getBoundingClientRect();
+    startX = Math.max(0, Math.min(bounds.width, e.clientX - bounds.left));
+    startY = Math.max(0, Math.min(bounds.height, e.clientY - bounds.top));
+    dragging = true;
+    rectEl.classList.remove('d-none');
+    rectEl.style.left = startX + 'px';
+    rectEl.style.top = startY + 'px';
+    rectEl.style.width = '0px';
+    rectEl.style.height = '0px';
+  });
+
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const bounds = img.getBoundingClientRect();
+    const curX = Math.max(0, Math.min(bounds.width, e.clientX - bounds.left));
+    const curY = Math.max(0, Math.min(bounds.height, e.clientY - bounds.top));
+    const x = Math.min(startX, curX), y = Math.min(startY, curY);
+    const w = Math.abs(curX - startX), h = Math.abs(curY - startY);
+    rectEl.style.left = x + 'px';
+    rectEl.style.top = y + 'px';
+    rectEl.style.width = w + 'px';
+    rectEl.style.height = h + 'px';
+  });
+
+  window.addEventListener('mouseup', e => {
+    if (!dragging) return;
+    dragging = false;
+    const bounds = img.getBoundingClientRect();
+    const curX = Math.max(0, Math.min(bounds.width, e.clientX - bounds.left));
+    const curY = Math.max(0, Math.min(bounds.height, e.clientY - bounds.top));
+    const x = Math.min(startX, curX), y = Math.min(startY, curY);
+    const w = Math.abs(curX - startX), h = Math.abs(curY - startY);
+    if (w > 12 && h > 10 && bounds.width > 0 && bounds.height > 0) {
+      document.getElementById('crop_x').value = (x / bounds.width).toFixed(4);
+      document.getElementById('crop_y').value = (y / bounds.height).toFixed(4);
+      document.getElementById('crop_w').value = (w / bounds.width).toFixed(4);
+      document.getElementById('crop_h').value = (h / bounds.height).toFixed(4);
+      if (medBtn) medBtn.disabled = false;
+      if (lotBtn) lotBtn.disabled = false;
+    }
+  });
+});
+</script>
+{% endblock %}

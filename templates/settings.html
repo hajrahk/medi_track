@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Settings &amp; Audit Logs{% endblock %}
+{% block content %}
+<div class="mb-3">
+  <h4 class="mb-0 text-navy"><i class="bi bi-gear"></i> System Settings &amp; Audit Trail (Admin)</h4>
+  <div class="text-muted small">Configure dynamic expiry monitoring thresholds and review system audit logs.</div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="text-navy mb-3">Expiry Monitoring Thresholds</h6>
+        <form method="post" class="needs-validation" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label class="form-label" for="critical_days">Critical Expiry Threshold (Days)</label>
+            <input class="form-control" type="number" min="1" id="critical_days" name="critical_days" value="{{ thresholds.critical_days }}" required>
+            <div class="form-text">Batches expiring within this many days are marked <strong>Critical</strong>.</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="near_days">Near-Expiry Threshold (Days)</label>
+            <input class="form-control" type="number" min="2" id="near_days" name="near_days" value="{{ thresholds.near_days }}" required>
+            <div class="form-text">Batches expiring within this many days are marked <strong>Near Expiry</strong>.</div>
+          </div>
+          <button class="btn btn-teal w-100" type="submit">Save Thresholds</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="text-navy mb-3">Recent Audit Logs</h6>
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Time</th>
+                <th>User</th>
+                <th>Action</th>
+                <th>Entity</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for a in audit_logs %}
+              <tr>
+                <td class="small text-muted text-nowrap">{{ a.ActionDate.strftime('%Y-%m-%d %H:%M') if a.ActionDate else '' }}</td>
+                <td class="small fw-semibold">{{ a.Username }}</td>
+                <td><span class="badge bg-light text-dark border">{{ a.Action }}</span></td>
+                <td class="small">{{ a.EntityType }}{% if a.EntityID %} #{{ a.EntityID }}{% endif %}</td>
+                <td class="small text-muted">{{ a.Details or '' }}</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="5" class="text-center text-muted py-3">No audit entries yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

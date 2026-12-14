@@ -1,0 +1,157 @@
+================================================================================
+MEDITRACK - SMART MEDICINE IDENTIFICATION AND EXPIRY MONITORING SYSTEM
+PROJECT SUMMARY
+================================================================================
+
+1. PROJECT OVERVIEW
+-------------------
+MediTrack is a web-based pharmacy inventory management system that integrates:
+  - Digital Image Processing (OpenCV)
+  - Optical Character Recognition (Tesseract OCR via pytesseract)
+  - Context-Aware Text Parsing & Date Normalization
+  - Advanced Relational Database Management (Microsoft SQL Server)
+  - Automated Expiry Monitoring & FEFO (First Expiry, First Out) Stock Issuance
+
+Its purpose is to reduce manual data entry from medicine packaging, improve
+inventory accuracy, prevent expired/recalled/quarantined batches from being
+dispensed, and provide live analytics, reporting, and audit trails.
+
+Safety Note: OCR is used strictly as a data-entry assistant. Every OCR result
+remains "Pending" until verified by pharmacy staff, and OCR identification
+never claims to prove medicine authenticity or safety.
+
+
+2. TECHNOLOGY STACK
+-------------------
+- Backend       : Python 3.12, Flask, Werkzeug (password hashing), CSRF & RBAC
+- Frontend      : HTML5, CSS3, JavaScript, Bootstrap 5, Chart.js
+- Image Proc.   : OpenCV (cv2), NumPy, Pillow
+- OCR Engine    : Tesseract OCR, pytesseract
+- Database      : Microsoft SQL Server (MediTrackDB) via pyodbc (ODBC Driver 18)
+- Exports/Tests : openpyxl (Excel .xlsx), csv, pytest
+
+
+3. SYSTEM ARCHITECTURE (THREE-LAYER)
+------------------------------------
+Layer 1 - Presentation Layer (templates/, static/)
+  - Login, Dashboard (KPIs + 4 Chart.js charts), Medicine Catalogue,
+    Scan Medicine, OCR Verification (with interactive manual crop),
+    OCR Debugging & Evaluation View (8 stages), Inventory & Batch Details,
+    Expiry Alerts, FEFO Stock Issuance, Recalls, Reports (CSV/Excel),
+    User Management (Admin), Settings & Audit Logs (Admin).
+
+Layer 2 - Application Layer (routes/, services/, image_processing/)
+  - Flask Blueprints separated from business services and DIP/OCR modules.
+  - Role-Based Access Control (Admin vs. Pharmacist) enforced on backend.
+  - All stock movements executed inside SQL Server transactions.
+
+Layer 3 - Database Layer (database/ -> MediTrackDB)
+  - 15 Normalized Tables:
+      Roles, Users, Categories, Manufacturers, Suppliers, Medicines, Batches,
+      Inventory, MedicineImages, OCRResults, StockTransactions,
+      MedicineRecalls, RecallBatches (composite PK), AuditLogs, SystemSettings.
+  - 5 Dynamic Views:
+      vw_BatchInventoryDetails, vw_ExpiryAlerts, vw_FEFOEligibleBatches,
+      vw_MedicineStockSummary, vw_LowStockMedicines (GROUP BY + HAVING).
+  - 4 Transactional Stored Procedures:
+      sp_ReceiveStock, sp_AdjustStock, sp_IssueStockFEFO, sp_GetExpiryReport.
+  - 2 Triggers:
+      trg_Inventory_UpdateTimestamp, trg_RecallBatches_MarkRecalled.
+  - 9 Non-Clustered Performance Indexes.
+
+
+4. DIGITAL IMAGE PROCESSING (DIP) & OCR PIPELINE
+------------------------------------------------
+Location: MediTrack/image_processing/
+  - image_loader.py    : Validates JPG/JPEG/PNG integrity, preserves original
+                         image untouched in uploads/original/.
+  - preprocessing.py   : Aspect-ratio resizing (cv2.resize), grayscale
+                         (cv2.cvtColor), Gaussian/Median denoising, before/after
+                         contrast & sharpness metrics, and 7-variant ROI crop
+                         generator (Original, Enlarged Gray, CLAHE, Adaptive
+                         Threshold, Otsu Threshold, Inverted Gray, Morphology).
+  - enhancement.py     : CLAHE, Histogram Equalization, Otsu/Adaptive/Global
+                         thresholding, and Morphological Open/Close/Erode/Dilate.
+  - segmentation.py    : Morphological Top-Hat (light-on-dark stamped text) &
+                         Black-Hat (dark-on-light text) region proposals, Sobel
+                         barcode filtering, contour clustering, and ROI cropping.
+  - text_extraction.py : Multi-pass Tesseract OCR (image_to_data + image_to_string)
+                         across PSM 6, 7, 11, 13; ignores invalid -1 confidences;
+                         scores variants by domain field relevance rather than
+                         blindly picking raw confidence; supports manual cropping.
+  - text_parser.py     : Context-aware extraction of Medicine Name, Batch/LOT
+                         (rejects barcode-like >=8-digit numbers), MFG, and EXP
+                         (same-line or multi-line), plus per-field confidences.
+  - date_validator.py  : Supports MAY24, MAY 24, 05/2024, 05-2024, 2024-05,
+                         01/05/2024, 01 MAY 2024, MAY 2028; preserves exact
+                         original printed text; applies documented end-of-month
+                         rule for month/year expiry dates (e.g., MAY24 ->
+                         2024-05-31); flags ambiguous & OCR-disambiguated dates.
+
+
+5. EXPIRY MONITORING, FEFO & RECALL SAFETY
+------------------------------------------
+- Dynamic Expiry Classification (calculated against GETDATE() & SystemSettings):
+    Expired     : ExpiryDate < Today
+    Critical    : Remaining <= 30 days (configurable by Admin)
+    Near Expiry : Remaining <= 90 days (configurable by Admin)
+    Normal      : Remaining > 90 days
+- FEFO Stock Issuance:
+    Selects earliest-expiring eligible batch first, supports automatic
+    multi-batch splits, and strictly blocks Expired, Recalled, and Quarantined
+    batches from normal issuance.
+
+
+6. EMPIRICAL OCR EVALUATION & TEST RESULTS
+------------------------------------------
+A. 20-Image Empirical OCR Evaluation (documentation/ocr_evaluation_report.md):
+   Evaluated on 1 real uploaded packaging photo (Excedrin box) + 19 synthetic
+   packaging labels across dark/light backgrounds, shadows, blur, rotation,
+   noise, small fonts, multi-line layouts, and varied date formats:
+     - Medicine Name Accuracy      : 90.0% (18 / 20)
+     - Batch Number Accuracy       : 90.0% (18 / 20)
+     - Manufacturing Date Accuracy : 88.9% (16 / 18)
+     - Expiry Date Accuracy        : 100.0% (20 / 20) on this 20-image set
+     - Mean CER                    : 0.2699 (26.99%)
+     - Mean WER                    : 0.4379 (43.79%)
+     - Mean Valid Confidence (>=0) : 91.77%
+   Known failure/partial cases (real slanted 3D box, -12 deg rotation, dark
+   shadow) are documented transparently; all uncertain results are flagged for
+   mandatory human verification.
+
+B. Automated Test Suite (pytest -v):
+   - 54 / 54 tests passing across 8 test files (database constraints/views/SPs,
+     DIP preprocessing, date validation, text parsing, OCR & verification,
+     inventory lifecycle, FEFO blocking expired/recalled/quarantined batches,
+     8 reports + CSV/Excel export, and role-based access control).
+
+
+7. HOW TO RUN LOCALLY (WINDOWS)
+-------------------------------
+1. Initialize/verify database (idempotent):
+     cd c:\Users\OCS\Desktop\smart_pharmacy\MediTrack
+     .\.venv\Scripts\python.exe scripts\init_db.py
+
+2. Run automated tests:
+     .\.venv\Scripts\python.exe -m pytest -v
+
+3. Start the web application:
+     .\.venv\Scripts\python.exe app.py
+
+4. Open in browser:
+     http://127.0.0.1:5000
+
+Default Seeded Accounts:
+  - Admin      : admin / Admin@12345
+  - Pharmacist : pharmacist / Pharma@12345
+
+
+8. DOCUMENTATION FILES
+----------------------
+- documentation/project_overview.md       (Architecture & Data Flow diagrams)
+- documentation/database_design.md        (ER diagram & SQL schema reference)
+- documentation/installation_guide.md     (Windows setup instructions)
+- documentation/user_manual.md            (Admin & Pharmacist user guide)
+- documentation/ocr_evaluation_report.md  (20-image empirical OCR evaluation)
+- documentation/MediTrack_Project_Summary.txt (This plain-text summary)
+================================================================================

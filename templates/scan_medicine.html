@@ -1,0 +1,358 @@
+{% extends "base.html" %}
+{% block title %}Scan Medicine{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h4 class="mb-0 text-navy"><i class="bi bi-camera"></i> Scan Medicine Packaging</h4>
+    <div class="text-muted small">Upload or capture a packaging photo to preprocess with OpenCV and extract fields using Tesseract OCR.</div>
+  </div>
+</div>
+
+{% if not ocr_ready %}
+<div class="alert alert-warning d-flex align-items-center gap-2 small">
+  <i class="bi bi-exclamation-triangle-fill"></i>
+  <div>
+    <strong>Tesseract OCR is not installed on this machine yet.</strong>
+    Image upload &amp; OpenCV preprocessing work normally; install Tesseract (<code>winget install --id UB-Mannheim.TesseractOCR -e</code>) to enable live OCR text extraction.
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <!-- Upload & Preprocessing Controls -->
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="text-navy mb-3">1. Acquire Medicine Image</h6>
+        <form id="scanForm" method="post" action="{{ url_for('image.process_scan') }}" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="mb-3">
+            <label class="form-label" for="medicine_image">Upload Photo (JPG, JPEG, PNG)</label>
+            <input class="form-control" type="file" id="medicine_image" name="medicine_image" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+            <div class="form-text">Max 8 MB. Original image is preserved untouched.</div>
+          </div>
+
+          <div class="mb-3">
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="toggleCameraBtn">
+              <i class="bi bi-webcam"></i> Use Browser Camera
+            </button>
+          </div>
+
+          <!-- Optional Browser Camera Capture -->
+          <div id="cameraPanel" class="border rounded p-2 mb-3 d-none bg-light">
+            <video id="cameraVideo" class="w-100 rounded mb-2" autoplay playsinline></video>
+            <canvas id="cameraCanvas" class="d-none"></canvas>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-teal btn-sm" id="captureBtn"><i class="bi bi-camera-fill"></i> Capture Photo</button>
+              <button type="button" class="btn btn-outline-danger btn-sm" id="stopCameraBtn">Close Camera</button>
+            </div>
+          </div>
+
+          <!-- Client-side instant preview -->
+          <div id="clientPreviewWrap" class="mb-3 d-none">
+            <div class="small text-muted mb-1">Selected Image Preview:</div>
+            <img id="clientPreviewImg" class="img-fluid rounded border" style="max-height:200px;" alt="Selected preview">
+          </div>
+
+          <hr>
+          <h6 class="text-navy mb-2">2. OpenCV Preprocessing Profile</h6>
+          <div class="mb-3">
+            <select class="form-select" id="profileSelect" name="profile">
+              {% for key, prof in profiles.items() %}
+              <option value="{{ key }}" {% if preview and preview.pipeline and preview.pipeline.profile == key %}selected{% endif %}>{{ prof.label }}</option>
+              {% endfor %}
+              <option value="custom" {% if preview and preview.pipeline and preview.pipeline.profile == 'custom' %}selected{% endif %}>Custom DIP Parameters</option>
+            </select>
+          </div>
+
+          <div id="customOptions" class="border rounded p-3 mb-3 bg-light {% if not (preview and preview.pipeline and preview.pipeline.profile == 'custom') %}d-none{% endif %}">
+            <div class="row g-2">
+              <div class="col-6">
+                <label class="form-label small mb-1">Noise Removal</label>
+                <select class="form-select form-select-sm" name="denoise">
+                  <option value="gaussian">Gaussian Blur</option>
+                  <option value="median">Median Blur</option>
+                  <option value="none">None</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small mb-1">Contrast</label>
+                <select class="form-select form-select-sm" name="contrast">
+                  <option value="clahe">CLAHE</option>
+                  <option value="hist">Histogram Eq</option>
+                  <option value="none">None</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small mb-1">Thresholding</label>
+                <select class="form-select form-select-sm" name="threshold">
+                  <option value="otsu">Otsu Binary</option>
+                  <option value="adaptive">Adaptive Gaussian</option>
+                  <option value="global">Global (127)</option>
+                  <option value="none">None (Grayscale)</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small mb-1">Morphology</label>
+                <select class="form-select form-select-sm" name="morphology">
+                  <option value="none">None</option>
+                  <option value="open">Opening</option>
+                  <option value="close">Closing</option>
+                  <option value="erode">Erosion</option>
+                  <option value="dilate">Dilation</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <button class="btn btn-teal w-100" type="submit" id="processBtn">
+            <i class="bi bi-sliders"></i> Upload, Preprocess &amp; Extract Text
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Preprocessing Results, Previews & OCR Output -->
+  <div class="col-lg-7">
+    {% if preview %}
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h6 class="text-navy mb-0">DIP Pipeline Previews (Scan #{{ preview.image_id }})</h6>
+          <div class="d-flex gap-2">
+            <form method="post" action="{{ url_for('image.process_scan') }}" class="d-flex gap-2 align-items-center">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="reprocess_image_id" value="{{ preview.image_id }}">
+              <select class="form-select form-select-sm" name="profile" style="width:auto;">
+                {% for key, prof in profiles.items() %}
+                <option value="{{ key }}">{{ prof.label }}</option>
+                {% endfor %}
+              </select>
+              <button class="btn btn-outline-secondary btn-sm" type="submit">Re-run DIP</button>
+            </form>
+            <form method="post" action="{{ url_for('image.run_ocr_route', image_id=preview.image_id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-outline-primary btn-sm" type="submit"><i class="bi bi-file-text"></i> Run OCR</button>
+            </form>
+            <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('image.ocr_debug_page', image_id=preview.image_id) }}">
+              <i class="bi bi-bug"></i> Debug
+            </a>
+            <a class="btn btn-teal btn-sm" href="{{ url_for('image.verify_scan_page', image_id=preview.image_id) }}">
+              <i class="bi bi-check2-square"></i> Verify &amp; Save
+            </a>
+          </div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="border rounded p-2 bg-white h-100">
+              <div class="small fw-semibold text-navy mb-1">Original Image</div>
+              <img src="{{ url_for('image.serve_upload', folder='original', filename=preview.original_filename) }}"
+                   class="img-fluid rounded" alt="Original medicine image">
+            </div>
+          </div>
+          {% if preview.enhanced_filename %}
+          <div class="col-md-6">
+            <div class="border rounded p-2 bg-white h-100">
+              <div class="small fw-semibold text-navy mb-1">Grayscale &amp; Contrast Enhanced</div>
+              <img src="{{ url_for('image.serve_upload', folder='processed', filename=preview.enhanced_filename) }}"
+                   class="img-fluid rounded" alt="Enhanced grayscale preview">
+            </div>
+          </div>
+          {% endif %}
+          {% if preview.processed_filename %}
+          <div class="col-md-6">
+            <div class="border rounded p-2 bg-white h-100">
+              <div class="small fw-semibold text-navy mb-1">Final Processed (OCR-Ready)</div>
+              <img src="{{ url_for('image.serve_upload', folder='processed', filename=preview.processed_filename) }}"
+                   class="img-fluid rounded" alt="Final processed image">
+            </div>
+          </div>
+          {% endif %}
+          {% if preview.segmented_filename %}
+          <div class="col-md-6">
+            <div class="border rounded p-2 bg-white h-100">
+              <div class="small fw-semibold text-navy mb-1">Text Region Segmentation (Contours)</div>
+              <img src="{{ url_for('image.serve_upload', folder='processed', filename=preview.segmented_filename) }}"
+                   class="img-fluid rounded" alt="Segmented text regions">
+            </div>
+          </div>
+          {% endif %}
+        </div>
+
+        {% if preview.pipeline %}
+        <div class="mt-3 p-3 bg-light rounded small">
+          <div class="row g-2 mb-2">
+            <div class="col-sm-4"><strong>Original:</strong> {{ preview.pipeline.original_dimensions }}</div>
+            <div class="col-sm-4"><strong>Processed:</strong> {{ preview.pipeline.processed_dimensions }}</div>
+            <div class="col-sm-4"><strong>Detected Regions:</strong> {{ preview.pipeline.region_count }}</div>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-sm-6">
+              <strong>Before:</strong> Contrast {{ preview.pipeline.metrics_before.contrast }}, Sharpness {{ preview.pipeline.metrics_before.sharpness }}
+            </div>
+            <div class="col-sm-6">
+              <strong>After:</strong> Contrast {{ preview.pipeline.metrics_after.contrast }}, Sharpness {{ preview.pipeline.metrics_after.sharpness }}
+            </div>
+          </div>
+          <div>
+            {% for step in preview.pipeline.applied_steps %}
+              <span class="badge bg-secondary-subtle text-dark me-1">{{ step }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- OCR Extraction & Parsed Fields Card -->
+    {% if ocr_result %}
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="text-navy mb-0"><i class="bi bi-file-earmark-text"></i> OCR Extraction &amp; Parsed Fields</h6>
+          <div>
+            {% if ocr_result.average_confidence is not none %}
+              <span class="badge bg-info-subtle text-info-emphasis">Avg Confidence: {{ ocr_result.average_confidence }}%</span>
+            {% endif %}
+            <span class="badge bg-warning-subtle text-warning-emphasis">Verification Required</span>
+          </div>
+        </div>
+
+        {% if ocr_result.ocr_status != 'completed' %}
+          <div class="alert alert-warning small mb-0">{{ ocr_result.error }}</div>
+        {% else %}
+          {% set p = ocr_result.parsed %}
+          {% if p.warnings %}
+            <div class="alert alert-warning small py-2 mb-3">
+              <strong>Verification Notes:</strong>
+              <ul class="mb-0 ps-3">
+                {% for w in p.warnings %}<li>{{ w }}</li>{% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+
+          <div class="table-responsive mb-3">
+            <table class="table table-sm table-bordered mb-0">
+              <tbody>
+                <tr>
+                  <th class="bg-light" style="width:35%">Medicine Name</th>
+                  <td>{{ p.medicine_name or '' }} {% if not p.medicine_name %}<span class="badge bg-danger-subtle text-danger">Missing</span>{% endif %}</td>
+                </tr>
+                <tr>
+                  <th class="bg-light">Batch Number</th>
+                  <td>{{ p.batch_number or '' }} {% if not p.batch_number %}<span class="badge bg-danger-subtle text-danger">Missing</span>{% endif %}</td>
+                </tr>
+                <tr>
+                  <th class="bg-light">Manufacturing Date</th>
+                  <td>
+                    {% if p.manufacturing_date %}
+                      {{ p.manufacturing_date }}
+                      <span class="text-muted small">(Printed: "{{ p.manufacturing_date_raw }}", Normalized: {{ p.manufacturing_date_iso }})</span>
+                    {% else %}
+                      <span class="badge bg-warning-subtle text-warning-emphasis">Not Detected</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                <tr>
+                  <th class="bg-light">Expiry Date</th>
+                  <td>
+                    {% if p.expiry_date %}
+                      <strong>{{ p.expiry_date }}</strong>
+                      <span class="text-muted small">(Printed: "{{ p.expiry_date_raw }}", Normalized: {{ p.expiry_date_iso }})</span>
+                    {% else %}
+                      <span class="badge bg-danger-subtle text-danger">Missing</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% if p.strength or p.dosage_form or p.pack_size %}
+                <tr>
+                  <th class="bg-light">Detected Details</th>
+                  <td class="small">
+                    {% if p.strength %}<span class="badge bg-light text-dark border me-1">Strength: {{ p.strength }}</span>{% endif %}
+                    {% if p.dosage_form %}<span class="badge bg-light text-dark border me-1">Form: {{ p.dosage_form }}</span>{% endif %}
+                    {% if p.pack_size %}<span class="badge bg-light text-dark border">Pack: {{ p.pack_size }}</span>{% endif %}
+                  </td>
+                </tr>
+                {% endif %}
+              </tbody>
+            </table>
+          </div>
+
+          <details class="small">
+            <summary class="text-muted">View Raw Extracted OCR Text</summary>
+            <pre class="bg-light p-2 rounded mt-2 mb-0 border">{{ ocr_result.raw_text or '(No text extracted)' }}</pre>
+          </details>
+          <div class="form-text mt-2">
+            OCR confidence does not guarantee accuracy and never proves medicine authenticity. Staff must verify all fields before saving to inventory (Milestone 5).
+          </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="card">
+      <div class="card-body text-center py-5 text-muted">
+        <i class="bi bi-image fs-1 d-block mb-2"></i>
+        Upload or capture a medicine packaging image to preview OpenCV preprocessing and OCR text extraction here.
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Recent Scans -->
+<div class="card mt-4">
+  <div class="card-body">
+    <h6 class="text-navy mb-3">Recent Uploaded Scans</h6>
+    {% if recent_scans %}
+    <div class="table-responsive">
+      <table class="table table-sm table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Scan ID</th>
+            <th>Uploaded By</th>
+            <th>Uploaded At</th>
+            <th>OCR Status</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in recent_scans %}
+          <tr>
+            <td>#{{ s.ImageID }}</td>
+            <td>{{ s.UploadedByName }}</td>
+            <td>{{ s.UploadedAt.strftime('%Y-%m-%d %H:%M') if s.UploadedAt else '' }}</td>
+            <td>
+              {% if s.OCRStatus %}
+                <span class="badge bg-info-subtle text-info-emphasis">{{ s.OCRStatus }}</span>
+              {% else %}
+                <span class="badge bg-secondary-subtle text-secondary">Not Run</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('image.scan_page', image_id=s.ImageID) }}">
+                <i class="bi bi-eye"></i> Inspect
+              </a>
+              <a class="btn btn-teal btn-sm" href="{{ url_for('image.verify_scan_page', image_id=s.ImageID) }}">
+                <i class="bi bi-check2-square"></i> Verify
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="text-muted small mb-0">No medicine images have been uploaded yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/scan.js') }}"></script>
+{% endblock %}

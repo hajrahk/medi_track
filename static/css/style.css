@@ -1,0 +1,21 @@
+:root { --navy:#173B57; --teal:#159A91; --bg:#F4F7FA; }
+body { background: var(--bg); font-family: system-ui, "Segoe UI", sans-serif; }
+.text-navy { color: var(--navy); }
+.btn-teal { background: var(--teal); color:#fff; border-color: var(--teal); }
+.btn-teal:hover { background:#118178; color:#fff; }
+.mt-layout { display:flex; min-height:100vh; }
+.mt-sidebar { width:240px; background: var(--navy); color:#fff; display:flex; flex-direction:column; flex-shrink:0; }
+.mt-brand { font-weight:700; font-size:1.25rem; padding:1.1rem 1.25rem; }
+.mt-sidebar .nav-link { color:#cfe0ec; padding:.7rem 1.25rem; }
+.mt-sidebar .nav-link:hover { background:rgba(255,255,255,.08); color:#fff; }
+.mt-sidebar .nav-link.active { background:var(--teal); color:#fff; }
+.mt-sidebar .nav-link i { margin-right:.6rem; }
+.mt-main { flex:1; min-width:0; }
+.mt-topbar { background:#fff; display:flex; align-items:center; padding:.6rem 1.25rem; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+.card { border:0; box-shadow:0 1px 4px rgba(23,59,87,.08); border-radius:.75rem; }
+.login-wrap { min-height:100vh; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,var(--navy),var(--teal)); padding:1rem; }
+.login-card { width:100%; max-width:400px; border-radius:1rem; }
+@media (max-width: 991px) {
+  .mt-sidebar { position:fixed; inset:0 auto 0 0; transform:translateX(-100%); transition:transform .2s; z-index:1040; }
+  .mt-sidebar.open { transform:none; }
+}

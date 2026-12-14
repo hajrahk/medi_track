@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}FEFO Stock Issuance{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h4 class="mb-0 text-navy"><i class="bi bi-box-arrow-up-right"></i> FEFO Stock Issuance</h4>
+    <div class="text-muted small">First Expiry, First Out — automatically selects earliest-expiring eligible batches and blocks expired, quarantined, or recalled stock.</div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Selection & Issue Form -->
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <div class="card-body">
+        <h6 class="text-navy mb-3">1. Select Medicine</h6>
+        <form method="get" action="{{ url_for('expiry.issuance_page') }}" id="medSelectForm">
+          <select class="form-select" name="medicine_id" id="medicineSelect" onchange="this.form.submit()">
+            {% for m in medicines %}
+            <option value="{{ m.MedicineID }}" {% if m.MedicineID == selected_med_id %}selected{% endif %}>
+              {{ m.MedicineName }} {% if m.Strength %}({{ m.Strength }}){% endif %} — Eligible: {{ m.EligibleStock }}
+            </option>
+            {% endfor %}
+          </select>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+        <h6 class="text-navy mb-3">2. Issue Quantity via FEFO</h6>
+        <form method="post" action="{{ url_for('expiry.issue_stock') }}" class="needs-validation" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="medicine_id" value="{{ selected_med_id }}">
+
+          <div class="mb-3">
+            <label class="form-label" for="issueQty">Quantity to Issue *</label>
+            <input class="form-control" type="number" min="1" max="{{ total_eligible if total_eligible > 0 else 1 }}"
+                   id="issueQty" name="quantity" value="1" required {% if total_eligible == 0 %}disabled{% endif %}>
+            <div class="form-text">Total eligible stock available: <strong>{{ total_eligible }}</strong> unit(s).</div>
+          </div>
+
+          <div id="fefoPreviewBox" class="alert alert-light border small mb-3 d-none"></div>
+
+          <div class="mb-3">
+            <label class="form-label" for="reference">Dispensing / Order Reference</label>
+            <input class="form-control" id="reference" name="reference" placeholder="e.g., RX-2026-105">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="remarks">Remarks</label>
+            <input class="form-control" id="remarks" name="remarks" placeholder="Optional dispensing notes">
+          </div>
+
+          <button class="btn btn-teal w-100" type="submit" {% if total_eligible == 0 %}disabled{% endif %}>
+            <i class="bi bi-check2-circle"></i> Issue Stock (FEFO)
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recommended Eligible Batches & Blocked Batches -->
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <div class="card-body">
+        <h6 class="text-navy mb-3"><i class="bi bi-check-circle text-success"></i> Eligible Batches (Ordered by Earliest Expiry)</h6>
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Priority</th>
+                <th>Batch #</th>
+                <th>Expiry Date</th>
+                <th>Status</th>
+                <th class="text-end">Available</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for b in eligible %}
+              <tr class="{% if loop.first %}table-success{% endif %}">
+                <td>
+                  {% if loop.first %}
+                    <span class="badge bg-success">1st (Recommended)</span>
+                  {% else %}
+                    <span class="badge bg-secondary-subtle text-dark">#{{ loop.index }}</span>
+                  {% endif %}
+                </td>
+                <td class="fw-semibold"><a href="{{ url_for('inventory.batch_detail', batch_id=b.BatchID) }}">{{ b.BatchNumber }}</a></td>
+                <td class="small">{{ b.ExpiryDate }} ({{ b.DaysRemaining }}d left)</td>
+                <td>
+                  <span class="badge {% if b.ExpiryStatus == 'Critical' %}bg-warning text-dark{% elif b.ExpiryStatus == 'Near Expiry' %}bg-info text-dark{% else %}bg-success{% endif %}">
+                    {{ b.ExpiryStatus }}
+                  </span>
+                </td>
+                <td class="text-end fw-semibold">{{ b.AvailableQuantity }}</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No eligible non-expired stock available for this medicine.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    {% if ineligible %}
+    <div class="card">
+      <div class="card-body">
+        <h6 class="text-danger mb-2"><i class="bi bi-shield-x"></i> Excluded / Blocked Batches (Cannot Be Issued)</h6>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Batch #</th>
+                <th>Expiry Date</th>
+                <th>Reason Blocked</th>
+                <th class="text-end">Stock</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for b in ineligible %}
+              <tr class="text-muted">
+                <td>{{ b.BatchNumber }}</td>
+                <td class="small">{{ b.ExpiryDate }}</td>
+                <td>
+                  {% if b.IsRecalled %}<span class="badge bg-danger">Recalled</span>{% endif %}
+                  {% if b.ExpiryStatus == 'Expired' %}<span class="badge bg-danger">Expired</span>{% endif %}
+                  {% if b.BatchStatus in ['Quarantined', 'Depleted'] %}<span class="badge bg-secondary">{{ b.BatchStatus }}</span>{% endif %}
+                </td>
+                <td class="text-end">{{ b.AvailableQuantity }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const qtyInput = document.getElementById('issueQty');
+  const box = document.getElementById('fefoPreviewBox');
+  const medId = {{ selected_med_id or 'null' }};
+  if (!qtyInput || !box || !medId) return;
+
+  async function refreshPreview() {
+    const qty = parseInt(qtyInput.value, 10);
+    if (!qty || qty <= 0) { box.classList.add('d-none'); return; }
+    try {
+      const resp = await fetch(`/api/fefo/preview/${medId}?qty=${qty}`);
+      if (!resp.ok) return;
+      const data = await resp.json();
+      box.classList.remove('d-none');
+      if (!data.can_fulfill) {
+        box.className = 'alert alert-danger small mb-3';
+        box.innerHTML = `<strong>Insufficient eligible stock:</strong> requested ${qty}, available ${data.total_eligible}.`;
+        return;
+      }
+      box.className = 'alert alert-info small mb-3';
+      const items = data.plan.map(p => `<li>Batch <strong>${p.BatchNumber}</strong> (EXP ${p.ExpiryDate}): <strong>${p.AllocatedQty}</strong> unit(s)</li>`).join('');
+      box.innerHTML = `<strong>FEFO Allocation Plan:</strong><ul class="mb-0 mt-1 ps-3">${items}</ul>`;
+    } catch (_) {}
+  }
+
+  qtyInput.addEventListener('input', refreshPreview);
+  refreshPreview();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,780 @@
+[
+  {
+    "id": "IMG-01",
+    "source": "Real uploaded photo (Excedrin box)",
+    "condition": "Real photo: light-on-dark stamped text + barcode + slanted box",
+    "gt": {
+      "medicine_name": "Excedrin",
+      "batch_number": "HL4V",
+      "manufacturing_date_iso": null,
+      "expiry_date_iso": "2024-05-31",
+      "expiry_raw": "MAY24",
+      "raw_text": "EXCEDRIN EXTRA STRENGTH LOT HL4V EXP MAY24"
+    },
+    "extracted": {
+      "medicine_name": null,
+      "batch_number": "HLYV",
+      "manufacturing_date_iso": null,
+      "expiry_date_iso": "2024-05-31",
+      "expiry_raw": "MAY2Y",
+      "raw_text": "LOT HLYV | EXP MAY2Y | LOT HUYY | EXP MAYOU | LOT HUYY - | LOT HLYYV ; | EXP MAY2U | EXP MAY2eY"
+    },
+    "ok": {
+      "medicine_name": false,
+      "batch_number": false,
+      "manufacturing_date": null,
+      "expiry_date": true
+    },
+    "cer": 1.3095,
+    "wer": 2.2857,
+    "confidence": 69.75,
+    "best_variant": "otsu_thresh",
+    "best_psm": 11,
+    "uncertain_fields": [
+      "batch_number",
+      "expiry_date"
+    ],
+    "warnings": [
+      "Batch number 'HLYV' has moderate/low OCR confidence (32.7%) \u2014 verify exact characters.",
+      "Expiry date: Month/year only; normalized to end of month (2024-05-31). (OCR digit disambiguation applied \u2014 verify printed date.)"
+    ]
+  },
+  {
+    "id": "IMG-02",
+    "source": "Synthetic packaging label",
+    "condition": "Clean light label (MM/YYYY)",
+    "gt": {
+      "medicine_name": "Panadol Extra",
+      "batch_number": "PAN-2688",
+      "manufacturing_date_iso": "2026-01-01",
+      "expiry_date_iso": "2028-01-31",
+      "expiry_raw": "01/2028",
+      "raw_text": "PANADOL EXTRA 500mg BATCH NO: PAN-2688 MFG DATE: 01/2026 EXP DATE: 01/2028"
+    },
+    "extracted": {
+      "medicine_name": "Panadol Extra",
+      "batch_number": "PAN-2688",
+      "manufacturing_date_iso": "2026-01-01",
+      "expiry_date_iso": "2028-01-31",
+      "expiry_raw": "01/2028",
+      "raw_text": "PANADOL EXTRA 500mg | BATCH NO: PAN-2688 | MFG DATE: 01/2026 | EXP DATE: 01/2028"
+    },
+    "ok": {
+      "medicine_name": true,
+      "batch_number": true,
+      "manufacturing_date": true,
+      "expiry_date": true
+    },
+    "cer": 0.0,
+    "wer": 0.0,
+    "confidence": 94.92,
+    "best_variant": "clahe",
+    "best_psm": 6,
+    "uncertain_fields": [
+      "manufacturing_date",
+      "expiry_date"
+    ],
+    "warnings": [
+      "Manufacturing date: Month/year only; normalized to start of month (2026-01-01).",
+      "Expiry date: Month/year only; normalized to end of month (2028-01-31)."
+    ]
+  },
+  {
+    "id": "IMG-03",
+    "source": "Synthetic packaging label",
+    "condition": "Clean light label (DD MON YYYY, LOT/MFD/USE BEFORE)",
+    "gt": {
+      "medicine_name": "Augmentin",
+      "batch_number": "AUG-7741",
+      "manufacturing_date_iso": "2026-02-15",
+      "expiry_date_iso": "2028-02-15",
+      "expiry_raw": "15 FEB 2028",
+      "raw_text": "AUGMENTIN 625mg Tablets LOT NO: AUG-7741 MFD: 15 FEB 2026 USE BEFORE: 15 FEB 2028"
+    },
+    "extracted": {
+      "medicine_name": "Augmentin",
+      "batch_number": "AUG-7741",
+      "manufacturing_date_iso": "2026-02-15",
+      "expiry_date_iso": "2028-02-15",
+      "expiry_raw": "15 FEB 2028",
+      "raw_text": "AUGMENTIN 625mg Tablets | LOT NO: AUG-7741 | MFD: 15 FEB 2026 | USE BEFORE: 15 FEB 2028"
+    },
+    "ok": {
+      "medicine_name": true,
+      "batch_number": true,
+      "manufacturing_date": true,
+      "expiry_date": true
+    },
+    "cer": 0.0,
+    "wer": 0.0,
+    "confidence": 95.07,
+    "best_variant": "clahe",
+    "best_psm": 6,
+    "uncertain_fields": [],
+    "warnings": []
+  },
+  {
+    "id": "IMG-04",
+    "source": "Synthetic packaging label",
+    "condition": "Clean light label (ISO YYYY-MM, B.NO)",
+    "gt": {
+      "medicine_name": "Brufen",
+      "batch_number": "BRU-5520",
+      "manufacturing_date_iso": "2026-03-01",
+      "expiry_date_iso": "2029-03-31",
+      "expiry_raw": "2029-03",
+      "raw_text": "BRUFEN 400mg B.NO: BRU-5520 MFG: 2026-03 EXP: 2029-03"
+    },
+    "extracted": {
+      "medicine_name": "Brufen",
+      "batch_number": "BRU-5520",
+      "manufacturing_date_iso": "2026-03-01",
+      "expiry_date_iso": "2029-03-31",
+      "expiry_raw": "2029-03",
+      "raw_text": "BRUFEN 400mg | B.NO: BRU-5520 | MFG: 2026-03 | EXP: 2029-03"
+    },
+    "ok": {
+      "medicine_name": true,
+      "batch_number": true,
+      "manufacturing_date": true,
+      "expiry_date": true
+    },
+    "cer": 0.0,
+    "wer": 0.0,
+    "confidence": 94.25,
+    "best_variant": "inverted_gray",
+    "best_psm": 6,
+    "uncertain_fields": [
+      "manufacturing_date",
+      "expiry_date"
+    ],
+    "warnings": [
+      "Manufacturing date: Month/year only; normalized to start of month (2026-03-01).",
+      "Expiry date: Month/year only; normalized to end of month (2029-03-31)."
+    ]
+  },
+  {
+    "id": "IMG-05",
+    "source": "Synthetic packaging label",
+    "condition": "Clean light label (MON YYYY)",
+    "gt": {
+      "medicine_name": "Risek",
+      "batch_number": "RSK-8820",
+      "manufacturing_date_iso": "2026-05-01",
+      "expiry_date_iso": "2028-05-31",
+      "expiry_raw": "MAY 2028",
+      "raw_text": "RISEK 20mg Capsules BATCH NO: RSK-8820 MFG: 05/2026 EXPIRY: MAY 2028"
+    },
+    "extracted": {
+      "medicine_name": "Risek",
+      "batch_number": "RSK-8820",
+      "manufacturing_date_iso": "2026-05-01",
+      "expiry_date_iso": "2028-05-31",
+      "expiry_raw": "MAY 2028",
+      "raw_text": "RISEK 20mg Capsules | BATCH NO: RSK-8820 | MFG: 05/2026 | EXPIRY: MAY 2028"
+    },
+    "ok": {
+      "medicine_name": true,
+      "batch_number": true,
+      "manufacturing_date": true,
+      "expiry_date": true
+    },
+    "cer": 0.0,
+    "wer": 0.0,
+    "confidence": 94.82,
+    "best_variant": "inverted_gray",
+    "best_psm": 6,
+    "uncertain_fields": [
+      "manufacturing_date",
+      "expiry_date"
+    ],
+    "warnings": [
+      "Manufacturing date: Month/year only; normalized to start of month (2026-05-01).",
+      "Expiry date: Month/year only; normalized to end of month (2028-05-31)."
+    ]
+  },
+  {
+    "id": "IMG-06",
+    "source": "Synthetic packaging label",
+    "condition": "Clean light label (DD/MM/YYYY)",
+    "gt": {
+      "medicine_name": "Rigix",
+      "batch_number": "RGX-3091",
+      "manufacturing_date_iso": "2026-06-20",
+      "expiry_date_iso": "2028-06-20",
+      "expiry_raw": "20/06/2028",
+      "raw_text": "RIGIX 10mg Tablets BATCH: RGX-3091 MFG DATE: 20/06/2026 EXP DATE: 20/06/2028"
+    },
+    "extracted": {
+      "medicine_name": "Rigix",
+      "batch_number": "RGX-3091",
+      "manufacturing_date_iso": "2026-06-20",
+      "expiry_date_iso": "2028-06-20",
+      "expiry_raw": "20/06/2028",
+      "raw_text": "RIGIX 10mg Tablets | BATCH: RGX-3091 | MFG DATE: 20/06/2026 | EXP DATE: 20/06/2028"
+    },
+    "ok": {
+      "medicine_name": true,
+      "batch_number": true,
+      "manufacturing_date": true,
+      "expiry_date": true
+    },
+    "cer": 0.0,
+    "wer": 0.0,
+    "confidence": 94.82,
+    "best_variant": "clahe",
+    "best_psm": 6,
+    "uncertain_fields": [],
+    "warnings": []
+  },
+  {
+    "id": "IMG-07",
+    "source": "Synthetic packaging label",
+    "condition": "Compact MAY24 expiry on light background",
+    "gt": {
+      "medicine_name": "Disprin",
+      "batch_number": "DSP-440",
+      "manufacturing_date_iso": "2022-05-01",
+      "expiry_date_iso": "2024-05-31",
+      "expiry_raw": "MAY24",
+      "raw_text": "DISPRIN 300mg LOT: DSP-440 MFG: 05/2022 EXP: MAY24"
+    },
+    "extracted": {
+      "medicine_name": "Disprin",
+      "batch_number": "DSP-440",
+      "manufacturing_date_iso": "2022-05-01",
+      "expiry_date_iso": "2024-05-31",
+      "expiry_raw": "MAY24",
+      "raw_text": "DISPRIN 300mg | LOT: DSP-440 | MFG: 05/2022 | EXP: MAY24"
+    },
+    "ok": {
+      "medicine_name": true,
+      "batch_number": true,
+      "manufacturing_date": true,
+      "expiry_date": true
+    },
+    "cer": 0.0,
+    "wer": 0.0,
+    "confidence": 93.0,
+    "best_variant": "otsu_thresh",
+    "best_psm": 6,
+    "uncertain_fields": [
+      "manufacturing_date",
+      "expiry_date"
+    ],
+    "warnings": [
+      "Manufacturing date: Month/year only; normalized to start of month (2022-05-01).",
+      "Expiry date: Month/year only; normalized to end of month (2024-05-31)."
+    ]
+  },
+  {
+    "id": "IMG-08",
+    "source": "Synthetic packaging label",
+    "condition": "Spaced MAY 24 expiry format",
+    "gt": {
+      "medicine_name": "Surbex Z",
+      "batch_number": "SRB-912",
+      "manufacturing_date_iso": "2022-05-01",
+      "expiry_date_iso": "2024-05-31",
+      "expiry_raw": "MAY 24",
+      "raw_text": "SURBEX Z 500mg LOT NO: SRB-912 MFG: 05-2022 EXP: MAY 24"
+    },
+    "extracted": {
+      "medicine_name": "Surbex Z",
+      "batch_number": "SRB-912",
+      "manufacturing_date_iso": "2022-05-01",
+      "expiry_date_iso": "2024-05-31",
+      "expiry_raw": "MAY 24",
+      "raw_text": "SURBEX Z 500mg | LOT NO: SRB-912 | MFG: 05-2022 | EXP: MAY 24"
+    },
+    "ok": {
+      "medicine_name": true,
+      "batch_number": true,
+      "manufacturing_date": true,
+      "expiry_date": true
+    },
+    "cer": 0.0,
+    "wer": 0.0,
+    "confidence": 94.18,
+    "best_variant": "clahe",
+    "best_psm": 6,
+    "uncertain_fields": [
+      "manufacturing_date",
+      "expiry_date"
+    ],
+    "warnings": [
+      "Manufacturing date: Month/year only; normalized to start of month (2022-05-01).",
+      "Expiry date: Month/year only; normalized to end of month (2024-05-31)."
+    ]
+  },
+  {
+    "id": "IMG-09",
+    "source": "Synthetic packaging label",
+    "condition": "Dark green packaging (light text on dark bg)",
+    "gt": {
+      "medicine_name": "Azomax",
+      "batch_number": "AZM-609",
+      "manufacturing_date_iso": "2026-01-01",
+      "expiry_date_iso": "2028-05-31",
+      "expiry_raw": "05/2028",
+      "raw_text": "AZOMAX 500mg LOT AZM-609 MFG 01/2026 EXP 05/2028"
+    },
+    "extracted": {
+      "medicine_name": "Azomax",
+      "batch_number": "AZM-609",
+      "manufacturing_date_iso": "2026-01-01",
+      "expiry_date_iso": "2028-05-31",
+      "expiry_raw": "05/2028",
+      "raw_text": "AZOMAX 500mg | LOT AZM-609 | MFG 01/2026 | EXP 05/2028"
+    },
+    "ok": {
+      "medicine_name": true,
+      "batch_number": true,
+      "manufacturing_date": true,
+      "expiry_date": true
+    },
+    "cer": 0.0,
+    "wer": 0.0,
+    "confidence": 94.38,
+    "best_variant": "clahe",
+    "best_psm": 6,
+    "uncertain_fields": [
+      "manufacturing_date",
+      "expiry_date"
+    ],
+    "warnings": [
+      "Manufacturing date: Month/year only; normalized to start of month (2026-01-01).",
+      "Expiry date: Month/year only; normalized to end of month (2028-05-31)."
+    ]
+  },
+  {
+    "id": "IMG-10",
+    "source": "Synthetic packaging label",
+    "condition": "Dark navy packaging (light text on dark bg, MAY24)",
+    "gt": {
+      "medicine_name": "Calpol",
+      "batch_number": "CPL-882",
+      "manufacturing_date_iso": "2022-05-01",
+      "expiry_date_iso": "2024-05-31",
+      "expiry_raw": "MAY24",
+      "raw_text": "CALPOL 250mg LOT CPL-882 MFG 05-2022 EXP MAY24"
+    },
+    "extracted": {
+      "medicine_name": "Calpol",
+      "batch_number": "CPL-882",
+      "manufacturing_date_iso": "2022-05-01",
+      "expiry_date_iso": "2024-05-31",
+      "expiry_raw": "MAY24",
+      "raw_text": "CALPOL 250mg | LOT CPL-882 | MFG 05-2022 | EXP MAY24"
+    },
+    "ok": {
+      "medicine_name": true,
+      "batch_number": true,
+      "manufacturing_date": true,
+      "expiry_date": true
+    },
+    "cer": 0.0,
+    "wer": 0.0,
+    "confidence": 93.0,
+    "best_variant": "otsu_thresh",
+    "best_psm": 6,
+    "uncertain_fields": [
+      "manufacturing_date",
+      "expiry_date"
+    ],
+    "warnings": [
+      "Manufacturing date: Month/year only; normalized to start of month (2022-05-01).",
+      "Expiry date: Month/year only; normalized to end of month (2024-05-31)."
+    ]
+  },
+  {
+    "id": "IMG-11",
+    "source": "Synthetic packaging label",
+    "condition": "Dark burgundy packaging (light text, 05-2024)",
+    "gt": {
+      "medicine_name": "Ponstan",
+      "batch_number": "PNS-331",
+      "manufacturing_date_iso": "2022-05-01",
+      "expiry_date_iso": "2024-05-31",
+      "expiry_raw": "05-2024",
+      "raw_text": "PONSTAN 250mg BATCH NO: PNS-331 MFD: 05-2022 EXP DATE: 05-2024"
+    },
+    "extracted": {
+      "medicine_name": "Ponstan",
+      "batch_number": "PNS-331",
+      "manufacturing_date_iso": "2022-05-01",
+      "expiry_date_iso": "2024-05-31",
+      "expiry_raw": "05-2024",
+      "raw_text": "PONSTAN 250mg | BATCH NO: PNS-331 | MFD: 05-2022 | EXP DATE: 05-2024"
+    },
+    "ok": {
+      "medicine_name": true,
+      "batch_number": true,
+      "manufacturing_date": true,
+      "expiry_date": true
+    },
+    "cer": 0.0,
+    "wer": 0.0,
+    "confidence": 94.3,
+    "best_variant": "otsu_thresh",
+    "best_psm": 6,
+    "uncertain_fields": [
+      "manufacturing_date",
+      "expiry_date"
+    ],
+    "warnings": [
+      "Manufacturing date: Month/year only; normalized to start of month (2022-05-01).",
+      "Expiry date: Month/year only; normalized to end of month (2024-05-31)."
+    ]
+  },
+  {
+    "id": "IMG-12",
+    "source": "Synthetic packaging label",
+    "condition": "Low-light shadowed label",
+    "gt": {
+      "medicine_name": "Flagyl",
+      "batch_number": "FLG-119",
+      "manufacturing_date_iso": "2025-08-01",
+      "expiry_date_iso": "2027-08-31",
+      "expiry_raw": "08/2027",
+      "raw_text": "FLAGYL 400mg BATCH: FLG-119 MFG: 08/2025 EXP: 08/2027"
+    },
+    "extracted": {
+      "medicine_name": "Flagyl",
+      "batch_number": "FLG-119",
+      "manufacturing_date_iso": "2025-08-01",
+      "expiry_date_iso": "2027-08-31",
+      "expiry_raw": "08/2027",
+      "raw_text": "FLAGYL 400mg | BATCH: FLG-119 | MFG: 08/2025 | EXP: 08/2027 | | | ,"
+    },
+    "ok": {
+      "medicine_name": true,
+      "batch_number": true,
+      "manufacturing_date": true,
+      "expiry_date": true
+    },
+    "cer": 0.0755,
+    "wer": 0.25,
+    "confidence": 94.12,
+    "best_variant": "inverted_gray",
+    "best_psm": 6,
+    "uncertain_fields": [
+      "manufacturing_date",
+      "expiry_date"
+    ],
+    "warnings": [
+      "Manufacturing date: Month/year only; normalized to start of month (2025-08-01).",
+      "Expiry date: Month/year only; normalized to end of month (2027-08-31)."
+    ]
+  },
+  {
+    "id": "IMG-13",
+    "source": "Synthetic packaging label",
+    "condition": "Slightly blurry photo (blur radius 1.2)",
+    "gt": {
+      "medicine_name": "Arinac",
+      "batch_number": "ARN-405",
+      "manufacturing_date_iso": "2026-01-01",
+      "expiry_date_iso": "2028-05-01",
+      "expiry_raw": "01 MAY 2028",
+      "raw_text": "ARINAC 200mg LOT NO: ARN-405 MFG: 01/2026 EXP: 01 MAY 2028"
+    },
+    "extracted": {
+      "medicine_name": "Arinac",
+      "batch_number": "ARN-405",
+      "manufacturing_date_iso": "2026-01-01",
+      "expiry_date_iso": "2028-05-01",
+      "expiry_raw": "01 MAY 2028",
+      "raw_text": "ARINAC 200mg | LOT NO: ARN-405 | MFG: 01/2026 | EXP: 01 MAY 2028"
+    },
+    "ok": {
+      "medicine_name": true,
+      "batch_number": true,
+      "manufacturing_date": true,
+      "expiry_date": true
+    },
+    "cer": 0.0,
+    "wer": 0.0,
+    "confidence": 94.64,
+    "best_variant": "otsu_thresh",
+    "best_psm": 6,
+    "uncertain_fields": [
+      "manufacturing_date"
+    ],
+    "warnings": [
+      "Manufacturing date: Month/year only; normalized to start of month (2026-01-01)."
+    ]
+  },
+  {
+    "id": "IMG-14",
+    "source": "Synthetic packaging label",
+    "condition": "Moderate blur photo (blur radius 2.2)",
+    "gt": {
+      "medicine_name": "Voltral",
+      "batch_number": "VLT-772",
+      "manufacturing_date_iso": "2026-03-01",
+      "expiry_date_iso": "2028-03-31",
+      "expiry_raw": "03/2028",
+      "raw_text": "VOLTRAL 50mg BATCH: VLT-772 MFG: 03/2026 EXP: 03/2028"
+    },
+    "extracted": {
+      "medicine_name": "Voltral",
+      "batch_number": "VLT-772",
+      "manufacturing_date_iso": "2026-03-01",
+      "expiry_date_iso": "2028-03-31",
+      "expiry_raw": "03/2028",
+      "raw_text": "VOLTRAL 50mg | BATCH: VLT-772 | MFG: 03/2026 | EXP: 03/2028"
+    },
+    "ok": {
+      "medicine_name": true,
+      "batch_number": true,
+      "manufacturing_date": true,
+      "expiry_date": true
+    },
+    "cer": 0.0,
+    "wer": 0.0,
+    "confidence": 93.88,
+    "best_variant": "clahe",
+    "best_psm": 6,
+    "uncertain_fields": [
+      "manufacturing_date",
+      "expiry_date"
+    ],
+    "warnings": [
+      "Manufacturing date: Month/year only; normalized to start of month (2026-03-01).",
+      "Expiry date: Month/year only; normalized to end of month (2028-03-31)."
+    ]
+  },
+  {
+    "id": "IMG-15",
+    "source": "Synthetic packaging label",
+    "condition": "Slight rotation (+4 degrees)",
+    "gt": {
+      "medicine_name": "Norvasc",
+      "batch_number": "NRV-510",
+      "manufacturing_date_iso": "2025-07-01",
+      "expiry_date_iso": "2027-07-31",
+      "expiry_raw": "07/2027",
+      "raw_text": "NORVASC 5mg BATCH NO: NRV-510 MFG: 07/2025 EXP: 07/2027"
+    },
+    "extracted": {
+      "medicine_name": "Norvasc",
+      "batch_number": "NRV-510",
+      "manufacturing_date_iso": "2025-07-01",
+      "expiry_date_iso": "2027-07-31",
+      "expiry_raw": "07/2027",
+      "raw_text": "NORVASC 5mg | BATCH NO: NRV-510 | MFG: 07/2025 | EXP: 07/2027 | MEG: 07/2025"
+    },
+    "ok": {
+      "medicine_name": true,
+      "batch_number": true,
+      "manufacturing_date": true,
+      "expiry_date": true
+    },
+    "cer": 0.2364,
+    "wer": 0.2222,
+    "confidence": 93.56,
+    "best_variant": "inverted_gray",
+    "best_psm": 11,
+    "uncertain_fields": [
+      "manufacturing_date",
+      "expiry_date"
+    ],
+    "warnings": [
+      "Manufacturing date: Month/year only; normalized to start of month (2025-07-01).",
+      "Expiry date: Month/year only; normalized to end of month (2027-07-31)."
+    ]
+  },
+  {
+    "id": "IMG-16",
+    "source": "Synthetic packaging label",
+    "condition": "Stronger rotation (-12 degrees)",
+    "gt": {
+      "medicine_name": "Lipitor",
+      "batch_number": "LPT-204",
+      "manufacturing_date_iso": "2025-09-01",
+      "expiry_date_iso": "2027-09-30",
+      "expiry_raw": "09/2027",
+      "raw_text": "LIPITOR 20mg LOT: LPT-204 MFG: 09/2025 EXP: 09/2027"
+    },
+    "extracted": {
+      "medicine_name": "Pitor",
+      "batch_number": null,
+      "manufacturing_date_iso": "2026-09-01",
+      "expiry_date_iso": "2027-09-30",
+      "expiry_raw": "9/2027",
+      "raw_text": "ee | MFG: 09/2026 | EXP: 0 9/2027 | ae | LIPITO R 20mg | / Lor. LPr204 | MFe: 0 9/2005 | Exp. 09/2095 | =XP: 09/2005 | a | SOT: Lp T-204 | MFG: 09/29 25 | \u2014,. | LIP} TOR 20mg | MFe- 0 9/2005 | Exp. 09/2 027 | PWR 2096 | | one? | URE Cop 96. | 2P: Qpapy"
+    },
+    "ok": {
+      "medicine_name": false,
+      "batch_number": false,
+      "manufacturing_date": false,
+      "expiry_date": true
+    },
+    "cer": 3.2157,
+    "wer": 5.5,
+    "confidence": 70.5,
+    "best_variant": "enlarged_gray",
+    "best_psm": 6,
+    "uncertain_fields": [
+      "manufacturing_date",
+      "expiry_date"
+    ],
+    "warnings": [
+      "Manufacturing date: Month/year only; normalized to start of month (2026-09-01).",
+      "Expiry date: Month/year only; normalized to end of month (2027-09-30)."
+    ]
+  },
+  {
+    "id": "IMG-17",
+    "source": "Synthetic packaging label",
+    "condition": "Noisy / grainy packaging photo (sigma 22)",
+    "gt": {
+      "medicine_name": "Glucophage",
+      "batch_number": "GLC-618",
+      "manufacturing_date_iso": "2025-11-01",
+      "expiry_date_iso": "2027-11-30",
+      "expiry_raw": "11/2027",
+      "raw_text": "GLUCOPHAGE 500mg BATCH: GLC-618 MFG: 11/2025 EXP: 11/2027"
+    },
+    "extracted": {
+      "medicine_name": "Glucophage",
+      "batch_number": "GLC-618",
+      "manufacturing_date_iso": "2025-11-01",
+      "expiry_date_iso": "2027-11-30",
+      "expiry_raw": "11/2027",
+      "raw_text": "GLUCOPHAGE 500mg | BATCH: GLC-618 | MFG: 11/2025 | EXP: 11/2027"
+    },
+    "ok": {
+      "medicine_name": true,
+      "batch_number": true,
+      "manufacturing_date": true,
+      "expiry_date": true
+    },
+    "cer": 0.0,
+    "wer": 0.0,
+    "confidence": 94.38,
+    "best_variant": "otsu_thresh",
+    "best_psm": 6,
+    "uncertain_fields": [
+      "manufacturing_date",
+      "expiry_date"
+    ],
+    "warnings": [
+      "Manufacturing date: Month/year only; normalized to start of month (2025-11-01).",
+      "Expiry date: Month/year only; normalized to end of month (2027-11-30)."
+    ]
+  },
+  {
+    "id": "IMG-18",
+    "source": "Synthetic packaging label",
+    "condition": "Small stamped font (18px)",
+    "gt": {
+      "medicine_name": "Concor",
+      "batch_number": "CNC-811",
+      "manufacturing_date_iso": "2026-04-01",
+      "expiry_date_iso": "2028-04-30",
+      "expiry_raw": "04/2028",
+      "raw_text": "CONCOR 5mg LOT: CNC-811 MFG: 04/2026 EXP: 04/2028"
+    },
+    "extracted": {
+      "medicine_name": "Concor",
+      "batch_number": "CNC-811",
+      "manufacturing_date_iso": "2026-04-01",
+      "expiry_date_iso": "2028-04-30",
+      "expiry_raw": "04/2028",
+      "raw_text": "CONCOR 5mg | LOT: CNC-811 | MFG: 04/2026 | EXP: 04/2028"
+    },
+    "ok": {
+      "medicine_name": true,
+      "batch_number": true,
+      "manufacturing_date": true,
+      "expiry_date": true
+    },
+    "cer": 0.0,
+    "wer": 0.0,
+    "confidence": 93.5,
+    "best_variant": "inverted_gray",
+    "best_psm": 6,
+    "uncertain_fields": [
+      "manufacturing_date",
+      "expiry_date"
+    ],
+    "warnings": [
+      "Manufacturing date: Month/year only; normalized to start of month (2026-04-01).",
+      "Expiry date: Month/year only; normalized to end of month (2028-04-30)."
+    ]
+  },
+  {
+    "id": "IMG-19",
+    "source": "Synthetic packaging label",
+    "condition": "Multi-line label & value separation",
+    "gt": {
+      "medicine_name": "Motilium",
+      "batch_number": "MTL-903",
+      "manufacturing_date_iso": null,
+      "expiry_date_iso": "2027-12-31",
+      "expiry_raw": "DEC 2027",
+      "raw_text": "MOTILIUM 10mg BATCH NO: MTL-903 EXP DATE: DEC 2027"
+    },
+    "extracted": {
+      "medicine_name": "Motilium",
+      "batch_number": "MTL-903",
+      "manufacturing_date_iso": null,
+      "expiry_date_iso": "2027-12-31",
+      "expiry_raw": "DEC 2027",
+      "raw_text": "MOTILIUM 10mg | BATCH NO: | MTL-903 | EXP DATE: | DEC 2027"
+    },
+    "ok": {
+      "medicine_name": true,
+      "batch_number": true,
+      "manufacturing_date": null,
+      "expiry_date": true
+    },
+    "cer": 0.0,
+    "wer": 0.0,
+    "confidence": 95.33,
+    "best_variant": "clahe",
+    "best_psm": 6,
+    "uncertain_fields": [
+      "expiry_date"
+    ],
+    "warnings": [
+      "Expiry date: Month/year only; normalized to end of month (2027-12-31)."
+    ]
+  },
+  {
+    "id": "IMG-20",
+    "source": "Synthetic packaging label",
+    "condition": "Ambiguous numeric date (01/05/2024) + dark shadow",
+    "gt": {
+      "medicine_name": "Zantac",
+      "batch_number": "ZNT-455",
+      "manufacturing_date_iso": "2022-05-01",
+      "expiry_date_iso": "2024-05-01",
+      "expiry_raw": "01/05/2024",
+      "raw_text": "ZANTAC 150mg LOT: ZNT-455 MFG: 01/05/2022 EXP: 01/05/2024"
+    },
+    "extracted": {
+      "medicine_name": "Zantac",
+      "batch_number": "ZNT-455",
+      "manufacturing_date_iso": null,
+      "expiry_date_iso": "2024-05-01",
+      "expiry_raw": "01/05/2024",
+      "raw_text": "ZANTAC 150mg | LOT: ZNT-455"
+    },
+    "ok": {
+      "medicine_name": true,
+      "batch_number": true,
+      "manufacturing_date": false,
+      "expiry_date": true
+    },
+    "cer": 0.5614,
+    "wer": 0.5,
+    "confidence": 93.0,
+    "best_variant": "inverted_gray",
+    "best_psm": 6,
+    "uncertain_fields": [],
+    "warnings": []
+  }
+]
